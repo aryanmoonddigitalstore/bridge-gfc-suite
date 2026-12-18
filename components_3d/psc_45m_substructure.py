@@ -303,9 +303,10 @@ def build_psc45_abutment_raft() -> BridgeAssembly3D:
     x_dw_f, x_dw_b = 1490.0 + COV_CAP + 8.0, 1790.0 - COV_CAP - 8.0
     yv = -hw + 180.0
     while yv <= hw - 180.0 + 1e-3:
-        # `d1` (T16@100 Earth Face Vert w/ 300 foot in cap + 100 top hook) & `d2` (T12@100 Front Face Vert)
-        bars.append(RebarBar3D("d1", "DIRT_WALL", "T16@100 Dirt Wall Earth Vert", 16, [(x_dw_b - 300.0, yv, Z_CAP_BOT + 120.0), (x_dw_b, yv, Z_CAP_BOT + 120.0), (x_dw_b, yv, Z_FRL - 55.0), (x_dw_b - 100.0, yv, Z_FRL - 55.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="T16@100 Dirt Earth"))
-        bars.append(RebarBar3D("d2", "DIRT_WALL", "T12@100 Dirt Wall Front Vert", 12, [(x_dw_f - 100.0, yv, Z_CAP_BOT + 140.0), (x_dw_f, yv, Z_CAP_BOT + 140.0), (x_dw_f, yv, Z_FRL - 55.0), (x_dw_f + 100.0, yv, Z_FRL - 55.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="T12@100 Dirt Front"))
+        # `d1` (T16@100 Earth Face Vert anchored cleanly INSIDE beveled Cap core at Z_CAP_TOP-210 -> 450mm inward L-leg!)
+        # & `d2` (T12@100 Front Face Vert anchored cleanly INSIDE beveled Cap core at Z_CAP_TOP-235 -> 380mm inward L-leg!)
+        bars.append(RebarBar3D("d1", "DIRT_WALL", "T16@100 Dirt Wall Earth Vert (Anchored in Cap)", 16, [(x_dw_b - 480.0, yv, Z_CAP_TOP - 210.0), (x_dw_b, yv, Z_CAP_TOP - 210.0), (x_dw_b, yv, Z_FRL - 55.0), (x_dw_b - 100.0, yv, Z_FRL - 55.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="T16@100 Dirt Earth"))
+        bars.append(RebarBar3D("d2", "DIRT_WALL", "T12@100 Dirt Wall Front Vert (Anchored in Cap)", 12, [(x_dw_f - 380.0, yv, Z_CAP_TOP - 235.0), (x_dw_f, yv, Z_CAP_TOP - 235.0), (x_dw_f, yv, Z_FRL - 55.0), (x_dw_f + 100.0, yv, Z_FRL - 55.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="T12@100 Dirt Front"))
         # `d8` (T12@100 45° Diagonal Corbel Bracket Bar = `8b` in Detail-1!) — strictly between Left & Right Return Walls!
         if abs(yv) <= hw - RW_THK_TOP - 80.0:
             pts_d8 = [(x_dw_f + 20.0, yv, Z_FRL - 1060.0), (2035.0, yv, Z_FRL - 580.0), (2035.0, yv, Z_FRL - 355.0), (x_dw_f + 20.0, yv, Z_FRL - 355.0), (x_dw_f + 20.0, yv, Z_FRL - 505.0)]
@@ -341,11 +342,13 @@ def build_psc45_abutment_raft() -> BridgeAssembly3D:
             t = max(0.0, min(1.0, (zv_q - H_FTG_EDGE) / (Z_FRL - H_FTG_EDGE)))
             return y_in_bot + t * (y_in_top - y_in_bot)
 
-        # `r1` (4-T16 Return Wall Top Coping) & `r6` (4-T16 Base Heel Bars)
+        # `r1` (4-T16 Return Wall Top Coping) & `r6` (4-T16 Base Heel Bars strictly INSIDE 850mm Return Wall thickness!)
         for k in range(2):
             yy = y_out_b - sgn * (60.0 + k * 140.0)
-            bars.append(RebarBar3D("r1", "RETURN_WALL", "4-T16 Return Wall Top Coping", 16, [(T_SHAFT + 80.0, yy, Z_FRL - 65.0), (T_SHAFT + L_HEEL - 80.0, yy, Z_FRL - 65.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="4-T16 Return Top"))
-            bars.append(RebarBar3D("r6", "RETURN_WALL", "4-T16 Return Wall Base Heel Bar", 16, [(T_SHAFT + 100.0, y_in_bot - sgn * (40.0 + k * 90.0), H_FTG_EDGE + 180.0), (T_SHAFT + L_HEEL - 100.0, y_in_bot - sgn * (40.0 + k * 90.0), H_FTG_EDGE + 180.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="4-T16 Return Base"))
+            bars.append(RebarBar3D("r1", "RETURN_WALL", "4-T16 Return Wall Top Coping", 16, [(1560.0, yy, Z_FRL - 65.0), (T_SHAFT + L_HEEL - 80.0, yy, Z_FRL - 65.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="4-T16 Return Top"))
+            # `+ sgn * (...)` moves OUTWARD into the solid 850mm Return Wall core (never inward into empty air!)
+            y_r6 = y_in_bot + sgn * (60.0 + k * 120.0)
+            bars.append(RebarBar3D("r6", "RETURN_WALL", "4-T16 Return Wall Base Heel Bar", 16, [(T_SHAFT + 100.0, y_r6, H_FTG_EDGE + 180.0), (T_SHAFT + L_HEEL - 100.0, y_r6, H_FTG_EDGE + 180.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="4-T16 Return Base"))
 
         # `r2`/`r2a` (T12@100 Outer Face Vert) & `r5` (T20@100 Earth Face Sloped Vert)
         xv = T_SHAFT + 180.0
@@ -358,26 +361,30 @@ def build_psc45_abutment_raft() -> BridgeAssembly3D:
             xv += 300.0
             idx_r += 1
 
-        # `r3` (T20@100 Earth Face Horiz Lower), `r3a` (T25@100 Earth Face Horiz Upper), `r4` (T12@100 Outer Face Horiz)
+        # `r3` (T20@100 Earth Face Horiz Lower, anchored into Shaft), `r3a` (T25@100 Earth Face Horiz Upper, anchored into Dirt Wall at X=1540!), `r4` (T12@100 Outer Face Horiz)
         zv = H_FTG_EDGE + 300.0
         while zv <= Z_FRL - 150.0:
             yi = _y_in_at_z(zv) + sgn * 22.0
             yo = y_out_b - sgn * 22.0
-            mk_eh = "r3a" if zv > Z_CAP_TOP else "r3"
-            dia_eh = 25 if zv > Z_CAP_TOP else 20
-            bars.append(RebarBar3D(mk_eh, "RETURN_WALL", f"T{dia_eh}@100 Return Earth Horiz ({mk_eh})", dia_eh, [(T_SHAFT - 200.0, yi, zv), (T_SHAFT + L_HEEL - 90.0, yi, zv)], (1, 0, 0), (0, 0, 1), "11", spacing_note=f"T{dia_eh}@100 {mk_eh}"))
-            bars.append(RebarBar3D("r4", "RETURN_WALL", "T12@100 Return Outer Horiz", 12, [(T_SHAFT + 90.0, yo, zv), (T_SHAFT + L_HEEL - 90.0, yo, zv)], (1, 0, 0), (0, 0, 1), "00", spacing_note="T12@100 Outer H"))
+            is_upper = zv > Z_CAP_TOP
+            mk_eh = "r3a" if is_upper else "r3"
+            dia_eh = 25 if is_upper else 20
+            x_start_eh = 1545.0 if is_upper else (T_SHAFT - 200.0)
+            x_start_out = 1545.0 if is_upper else (T_SHAFT + 90.0)
+            bars.append(RebarBar3D(mk_eh, "RETURN_WALL", f"T{dia_eh}@100 Return Earth Horiz ({mk_eh})", dia_eh, [(x_start_eh, yi, zv), (T_SHAFT + L_HEEL - 90.0, yi, zv)], (1, 0, 0), (0, 0, 1), "11", spacing_note=f"T{dia_eh}@100 {mk_eh}"))
+            bars.append(RebarBar3D("r4", "RETURN_WALL", "T12@100 Return Outer Horiz", 12, [(x_start_out, yo, zv), (T_SHAFT + L_HEEL - 90.0, yo, zv)], (1, 0, 0), (0, 0, 1), "00", spacing_note="T12@100 Outer H"))
             zv += 300.0
 
-        # `r7, r8` (Shaft-to-Return-Wall Corner Haunch Junction Bars, Sec E-E) & `r9, r10` (Dirt-Wall-to-Return-Wall Corner Junction Bars, Sec F-F)!
+        # `r7, r8` (Shaft-to-Return-Wall Corner Junction Bars, Sec E-E) & `r9, r10` (Dirt-Wall-to-Return-Wall Corner Junction Bars, Sec F-F)!
+        # Strictly INSIDE solid concrete (`+ sgn * 45.0` inside inner face)!
         for zv in range(int(H_FTG_MAX + 300), int(Z_CAP_BOT - 150), 400):
             yi = _y_in_at_z(float(zv))
-            bars.append(RebarBar3D("r8", "RETURN_WALL", "T10@100 Shaft-Return 45° Haunch Corner", 10, [(T_SHAFT + 350.0, yi, float(zv)), (T_SHAFT - 50.0, yi - sgn * 350.0, float(zv))], (1, 1, 0), (0, 0, 1), "00", spacing_note="T10@100 Corner r8"))
-        bars.append(RebarBar3D("r7", "RETURN_WALL", "2-T10 Shaft-Return Vertical Corner", 10, [(T_SHAFT + 120.0, _y_in_at_z(H_FTG_MAX) - sgn * 120.0, H_FTG_MAX + 100.0), (T_SHAFT + 120.0, _y_in_at_z(Z_CAP_BOT) - sgn * 120.0, Z_CAP_BOT - 100.0)], (0, 0, 1), (1, 0, 0), "00", spacing_note="2-T10 Corner r7"))
+            bars.append(RebarBar3D("r8", "RETURN_WALL", "T10@100 Shaft-Return 45° Corner Tie", 10, [(T_SHAFT + 350.0, yi + sgn * 35.0, float(zv)), (T_SHAFT - 60.0, yi + sgn * 35.0, float(zv)), (T_SHAFT - 60.0, yi - sgn * 320.0, float(zv))], (1, 1, 0), (0, 0, 1), "11", spacing_note="T10@100 Corner r8"))
+        bars.append(RebarBar3D("r7", "RETURN_WALL", "2-T10 Shaft-Return Vertical Corner", 10, [(T_SHAFT - 65.0, _y_in_at_z(H_FTG_MAX) + sgn * 35.0, H_FTG_MAX + 100.0), (T_SHAFT - 65.0, _y_in_at_z(Z_CAP_BOT) + sgn * 35.0, Z_CAP_BOT - 100.0)], (0, 0, 1), (1, 0, 0), "00", spacing_note="2-T10 Corner r7"))
         for zv in range(int(Z_CAP_TOP + 300), int(Z_FRL - 200), 400):
             yi = _y_in_at_z(float(zv))
-            bars.append(RebarBar3D("r10", "RETURN_WALL", "T10@100 Dirt-Return Corner Bar", 10, [(1790.0 + 300.0, yi, float(zv)), (1790.0, yi - sgn * 300.0, float(zv))], (1, 1, 0), (0, 0, 1), "00", spacing_note="T10@100 Corner r10"))
-        bars.append(RebarBar3D("r9", "RETURN_WALL", "2-T10 Dirt-Return Vertical Corner", 10, [(1790.0 + 80.0, _y_in_at_z(Z_CAP_TOP) - sgn * 120.0, Z_CAP_TOP + 100.0), (1790.0 + 80.0, _y_in_at_z(Z_FRL) - sgn * 120.0, Z_FRL - 100.0)], (0, 0, 1), (1, 0, 0), "00", spacing_note="2-T10 Corner r9"))
+            bars.append(RebarBar3D("r10", "RETURN_WALL", "T10@100 Dirt-Return Corner Tie", 10, [(1790.0 + 300.0, yi + sgn * 35.0, float(zv)), (1640.0, yi + sgn * 35.0, float(zv)), (1640.0, yi - sgn * 300.0, float(zv))], (1, 1, 0), (0, 0, 1), "11", spacing_note="T10@100 Corner r10"))
+        bars.append(RebarBar3D("r9", "RETURN_WALL", "2-T10 Dirt-Return Vertical Corner", 10, [(1640.0, _y_in_at_z(Z_CAP_TOP) + sgn * 35.0, Z_CAP_TOP + 100.0), (1640.0, _y_in_at_z(Z_FRL) + sgn * 35.0, Z_FRL - 100.0)], (0, 0, 1), (1, 0, 0), "00", spacing_note="2-T10 Corner r9"))
 
         # `r11` (T10@200×200 Return Wall Cross-Links!)
         for xv in range(int(T_SHAFT + 500), int(T_SHAFT + L_HEEL - 300), 750):
@@ -420,7 +427,8 @@ def build_psc45_abutment_raft() -> BridgeAssembly3D:
     for y_ls in (-1500.0, +1500.0):
         for k in range(5):
             yl = y_ls - 290.0 + k * 145.0
-            bars.append(RebarBar3D("Ls1", "SEISMIC_STOPPER", "9-T20 Long Stopper Main U (600 anchor)", 20, [(1020.0, yl, Z_CAP_TOP - 450.0), (1020.0, yl, Z_CAP_TOP + 490.0), (1440.0, yl, Z_CAP_TOP + 490.0), (1440.0, yl, Z_CAP_TOP - 450.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="9-T20 Long Stop"))
+            # Back leg bends inward at Z_CAP_TOP - 320 (65mm clear above beveled cap underside -> 0 B-Rep protrusion!)
+            bars.append(RebarBar3D("Ls1", "SEISMIC_STOPPER", "9-T20 Long Stopper Main U (Anchored in Cap)", 20, [(1020.0, yl, Z_CAP_TOP - 420.0), (1020.0, yl, Z_CAP_TOP + 490.0), (1440.0, yl, Z_CAP_TOP + 490.0), (1440.0, yl, Z_CAP_TOP - 320.0), (1200.0, yl, Z_CAP_TOP - 320.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="9-T20 Long Stop"))
         for xl in (1100.0, 1360.0):
             bars.append(RebarBar3D("Ls2", "SEISMIC_STOPPER", "2-T16 Long Stopper Top Bar", 16, [(xl, y_ls - 300.0, Z_CAP_TOP + 465.0), (xl, y_ls + 300.0, Z_CAP_TOP + 465.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="2-T16 Ls2"))
         for z_s in (Z_CAP_TOP + 120.0, Z_CAP_TOP + 270.0, Z_CAP_TOP + 420.0):

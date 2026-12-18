@@ -434,6 +434,9 @@ VIEWER_HTML = r"""<!DOCTYPE html>
         <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
           <input id="chk-v2-dims" type="checkbox" checked /> Auto Dims (mm)
         </label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;" title="Show 1 Representative Bar + |<--●-->| Distribution Path in Elevation & Plan Views (SP:34)">
+          <input id="chk-v2-sp34" type="checkbox" checked /> SP:34 Array Path
+        </label>
         <button class="v2-btn" id="btn-v2-measure" title="Click 2 points in 2D view to measure exact mm">Measure</button>
         <button class="v2-btn" id="btn-v2-fit">Fit View</button>
       </div>
@@ -727,6 +730,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   function fit2DView() {
     if (!activeModel) return;
     const b = activeModel.bbox;
+    const vObj = (activeModel.views_2d && activeModel.views_2d[v2State.viewIdx]) || {};
     if (v2State.axis === "X") {
       const zSpan = Math.max(0.5, b.maxZ - b.minZ);
       v2State.lastBounds = { minU: b.minY, maxU: b.maxY, minV: b.minZ - zSpan * 0.04, maxV: b.maxZ + zSpan * 0.14 };
@@ -737,6 +741,8 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       const ySpan = Math.max(0.5, b.maxY - b.minY);
       v2State.lastBounds = { minU: b.minX, maxU: b.maxX, minV: b.minY - ySpan * 0.05, maxV: b.maxY + ySpan * 0.12 };
     }
+    if (vObj.window_u) { v2State.lastBounds.minU = vObj.window_u[0]; v2State.lastBounds.maxU = vObj.window_u[1]; }
+    if (vObj.window_v) { v2State.lastBounds.minV = vObj.window_v[0]; v2State.lastBounds.maxV = vObj.window_v[1]; }
     v2State.zoom = 1.0;
     v2State.panX = 0;
     v2State.panY = 0;
@@ -864,17 +870,193 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     }
     ctx2d.stroke();
 
-    // 2. REBAR 2D PROJECTION + CUT DOTS (DIRECTLY FROM LIVE 3D REBAR SEGMENTS!)
+    // 2. REBAR 2D PROJECTION + CUT DOTS + PROGRAMMATIC SP:34 `|<---●--->|` ARRAY PATHS (DIRECT FROM LIVE 3D REBAR!)
     v2State.hitItems = [];
     const labelAnchors = new Map(); // mark -> { sx, sy, color, info }
     let shownSegs = 0, shownDots = 0;
+    const vObjCurr = (activeModel.views_2d && activeModel.views_2d[v2State.viewIdx]) || {};
+    const useSP34 = document.getElementById("chk-v2-sp34").checked && (fullProj || !!vObjCurr.sp34);
 
+    // Helper: Draw SP:34 Distribution Path `|<------●------>|` with mandatory perpendicular limit lines & narrow arrowheads!
+    function drawSP34ArrayPath(x1, y1, x2, y2, ix, iy, col) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const L = Math.hypot(dx, dy);
+      if (L < 14) return;
+      const ux = dx / L, uy = dy / L;
+      const nx = -uy, ny = ux; // unit perpendicular
+      const limH = 6.5, ahL = 8.0, ahW = 2.6;
+      ctx2d.save();
+      ctx2d.strokeStyle = col;
+      ctx2d.fillStyle = col;
+      ctx2d.lineWidth = 1.05;
+      // Thin distribution line
+      ctx2d.beginPath();
+      ctx2d.moveTo(x1, y1); ctx2d.lineTo(x2, y2);
+      // Mandatory perpendicular limit lines (`|`) at BOTH ends strictly outside arrowheads!
+      ctx2d.moveTo(x1 - nx * limH, y1 - ny * limH); ctx2d.lineTo(x1 + nx * limH, y1 + ny * limH);
+      ctx2d.moveTo(x2 - nx * limH, y2 - ny * limH); ctx2d.lineTo(x2 + nx * limH, y2 + ny * limH);
+      ctx2d.stroke();
+      // Narrow closed arrowheads touching limit lines
+      ctx2d.beginPath();
+      ctx2d.moveTo(x1, y1);
+      ctx2d.lineTo(x1 + ux * ahL + nx * ahW, y1 + uy * ahL + ny * ahW);
+      ctx2d.lineTo(x1 + ux * ahL - nx * ahW, y1 + uy * ahL - ny * ahW);
+      ctx2d.closePath(); ctx2d.fill();
+      ctx2d.beginPath();
+      ctx2d.moveTo(x2, y2);
+      ctx2d.lineTo(x2 - ux * ahL + nx * ahW, y2 - uy * ahL + ny * ahW);
+      ctx2d.lineTo(x2 - ux * ahL - nx * ahW, y2 - uy * ahL - ny * ahW);
+      ctx2d.closePath(); ctx2d.fill();
+      // Exact solid intersection dot (`●`) where thick representative bar crosses thin distribution path!
+      ctx2d.beginPath();
+      ctx2d.arc(ix, iy, 3.8, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.strokeStyle = "#ffffff"; ctx2d.lineWidth = 0.9;
+      ctx2d.stroke();
+      ctx2d.restore();
+    }
+
+    let sp34MarkIdx = 0;
     rebarMeshes.forEach(rm => {
       if (!rm.mesh.visible) return;
       const grp = rm.info;
       const segs = grp.segs;
       const lw = Math.max(1.4, Math.min(4.2, grp.dia_mm * 0.11));
       const dotR = Math.max(2.6, Math.min(7.0, (grp.dia_mm * 0.0005) * sc * 1.25));
+
+      // --- PROGRAMMATIC SP:34 SINGLE-BAR + `|<---●--->|` ARRAY DETECTION FOR ELEVATION & PLAN VIEWS ---
+      if (useSP34 && grp.bar_seg_counts && grp.bar_seg_counts.length >= 4) {
+        const rawBars = _splitBars(grp);
+        const visBars = [];
+        const dotBars = [];
+        for (let bi = 0; bi < rawBars.length; bi++) {
+          const bs = rawBars[bi];
+          let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity, sumC = 0, nP = 0;
+          for (let j = 0; j < bs.length; j += 6) {
+            const c1 = _getC(axis, bs[j], bs[j + 1], bs[j + 2]);
+            const c2 = _getC(axis, bs[j + 3], bs[j + 4], bs[j + 5]);
+            const p1 = _getUV(axis, bs[j], bs[j + 1], bs[j + 2]);
+            const p2 = _getUV(axis, bs[j + 3], bs[j + 4], bs[j + 5]);
+            minU = Math.min(minU, p1[0], p2[0]); maxU = Math.max(maxU, p1[0], p2[0]);
+            minV = Math.min(minV, p1[1], p2[1]); maxV = Math.max(maxV, p1[1], p2[1]);
+            sumC += c1 + c2; nP += 2;
+          }
+          if (!nP) continue;
+          const midC = sumC / nP;
+          if (!fullProj && Math.abs(midC - pos) > band) continue;
+          const uSp = maxU - minU, vSp = maxV - minV;
+          if (Math.max(uSp, vSp) < 0.03) {
+            // Rule #26: Perpendicular bars shown as dots -> NEVER collapse, show ALL dots!
+            dotBars.push([toSX(0.5 * (minU + maxU)), toSY(0.5 * (minV + maxV))]);
+          } else {
+            visBars.push({ bs, minU, maxU, minV, maxV, cu: 0.5 * (minU + maxU), cv: 0.5 * (minV + maxV), uSp, vSp });
+          }
+        }
+
+        // Draw any perpendicular dots cleanly (all visible!)
+        if (dotBars.length) {
+          ctx2d.fillStyle = grp.color;
+          ctx2d.beginPath();
+          dotBars.forEach(([sx, sy]) => {
+            ctx2d.moveTo(sx + dotR, sy); ctx2d.arc(sx, sy, dotR, 0, Math.PI * 2);
+            v2State.hitItems.push({ type: "dot", mark: grp.mark, info: grp, x1: sx, y1: sy, r: Math.max(6, dotR + 2) });
+            shownDots++;
+          });
+          ctx2d.fill();
+          if (!labelAnchors.has(grp.mark)) labelAnchors.set(grp.mark, { sx: dotBars[0][0], sy: dotBars[0][1], color: grp.color, info: grp });
+        }
+
+        // Detect if `visBars` forms a repeated 1D array along U or V!
+        if (visBars.length >= 4) {
+          let cMinU = Infinity, cMaxU = -Infinity, cMinV = Infinity, cMaxV = -Infinity;
+          let avgUSp = 0, avgVSp = 0;
+          visBars.forEach(b => {
+            cMinU = Math.min(cMinU, b.cu); cMaxU = Math.max(cMaxU, b.cu);
+            cMinV = Math.min(cMinV, b.cv); cMaxV = Math.max(cMaxV, b.cv);
+            avgUSp += b.uSp; avgVSp += b.vSp;
+          });
+          avgUSp /= visBars.length; avgVSp /= visBars.length;
+          const spreadU = cMaxU - cMinU, spreadV = cMaxV - cMinV;
+
+          // Choose distribution axis (orthogonal to bar length where centroids actually spread!)
+          let arrDir = null;
+          if (spreadU > 0.25 && (spreadU >= spreadV * 1.4 || avgVSp > avgUSp * 1.4)) arrDir = "U";
+          else if (spreadV > 0.25 && (spreadV >= spreadU * 1.4 || avgUSp > avgVSp * 1.4)) arrDir = "V";
+
+          if (arrDir) {
+            // Collapse coincident stations (e.g. multi-leg stirrups at same U) into unique array stations
+            visBars.sort((a, b) => (arrDir === "U" ? a.cu - b.cu : a.cv - b.cv));
+            const stations = [];
+            visBars.forEach(b => {
+              const coord = arrDir === "U" ? b.cu : b.cv;
+              const prev = stations.length ? stations[stations.length - 1] : null;
+              if (prev && Math.abs(coord - prev.coord) < 0.02) {
+                prev.bars.push(b);
+              } else {
+                stations.push({ coord, bars: [b] });
+              }
+            });
+
+            if (stations.length >= 3) {
+              // Compute median step to split contiguous zones (e.g. Left End Zone vs Right End Zone!)
+              const steps = [];
+              for (let k = 1; k < stations.length; k++) steps.push(stations[k].coord - stations[k - 1].coord);
+              steps.sort((a, b) => a - b);
+              const medStep = steps[Math.floor(steps.length * 0.5)] || 0.2;
+              const gapCut = Math.max(0.65, medStep * 3.5);
+              const zones = [[stations[0]]];
+              for (let k = 1; k < stations.length; k++) {
+                if (stations[k].coord - stations[k - 1].coord > gapCut) zones.push([stations[k]]);
+                else zones[zones.length - 1].push(stations[k]);
+              }
+
+              const mSlot = sp34MarkIdx++;
+              zones.forEach((z, zi) => {
+                if (!z.length) return;
+                // Pick 1 Representative Bar staggered near 35%..65% of zone so sibling marks don't stack!
+                const repFrac = 0.35 + (((mSlot * 19 + zi * 13) % 31) / 100.0);
+                const repSt = z[Math.min(z.length - 1, Math.max(0, Math.floor(z.length * repFrac)))];
+                const repBar = repSt.bars[0];
+
+                // 1) Draw THICK Representative Bar (constant moderate SP:34 thickness!)
+                ctx2d.strokeStyle = grp.color;
+                ctx2d.lineWidth = 2.4;
+                ctx2d.beginPath();
+                repSt.bars.forEach(rb => {
+                  for (let j = 0; j < rb.bs.length; j += 6) {
+                    const p1 = _getUV(axis, rb.bs[j], rb.bs[j + 1], rb.bs[j + 2]);
+                    const p2 = _getUV(axis, rb.bs[j + 3], rb.bs[j + 4], rb.bs[j + 5]);
+                    const sx1 = toSX(p1[0]), sy1 = toSY(p1[1]), sx2 = toSX(p2[0]), sy2 = toSY(p2[1]);
+                    ctx2d.moveTo(sx1, sy1); ctx2d.lineTo(sx2, sy2);
+                    shownSegs++;
+                    v2State.hitItems.push({ type: "seg", mark: grp.mark, info: grp, x1: sx1, y1: sy1, x2: sx2, y2: sy2 });
+                  }
+                });
+                ctx2d.stroke();
+
+                // 2) Draw THIN SP:34 Distribution Path `|<------●------>|` across exact zone start..end!
+                const cStart = z[0].coord, cEnd = z[z.length - 1].coord;
+                const railFrac = 0.22 + (((mSlot * 17 + zi * 11) % 58) / 100.0);
+                let px1, py1, px2, py2, ix, iy;
+                if (arrDir === "U") {
+                  const vRail = repBar.minV + railFrac * Math.max(0.05, repBar.vSp);
+                  px1 = toSX(cStart); py1 = toSY(vRail);
+                  px2 = toSX(cEnd);   py2 = toSY(vRail);
+                  ix  = toSX(repSt.coord); iy = py1;
+                } else {
+                  const uRail = repBar.minU + railFrac * Math.max(0.05, repBar.uSp);
+                  px1 = toSX(uRail); py1 = toSY(cStart);
+                  px2 = toSX(uRail); py2 = toSY(cEnd);
+                  ix  = px1;         iy = toSY(repSt.coord);
+                }
+                if (z.length >= 2) drawSP34ArrayPath(px1, py1, px2, py2, ix, iy, grp.color);
+                if (!labelAnchors.has(grp.mark)) labelAnchors.set(grp.mark, { sx: ix, sy: iy, color: grp.color, info: grp });
+              });
+              return; // Done with this mark via clean SP:34 Array Path!
+            }
+          }
+        }
+      }
 
       ctx2d.strokeStyle = grp.color;
       ctx2d.fillStyle = grp.color;
@@ -1842,6 +2024,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   });
   document.getElementById("chk-v2-labels").addEventListener("change", render2DFrom3D);
   document.getElementById("chk-v2-dims").addEventListener("change", render2DFrom3D);
+  document.getElementById("chk-v2-sp34").addEventListener("change", render2DFrom3D);
   document.getElementById("btn-v2-measure").addEventListener("click", e => {
     v2State.measureMode = !v2State.measureMode;
     v2State.measurePts = [];
@@ -2017,8 +2200,8 @@ def main() -> None:
              {"name": "Sec B-B Taper (X=3.3m)", "axis": "X", "pos_m": 3.3, "band_m": 0.12, "full_proj": False},
              {"name": "Sec C-C a2 Strip (X=5.05m)", "axis": "X", "pos_m": 5.05, "band_m": 0.12, "full_proj": False},
              {"name": "Sec D-D Mid-Span (X=22.25m)", "axis": "X", "pos_m": 22.25, "band_m": 0.15, "full_proj": False},
-             {"name": "Elevation (XZ)", "axis": "Y", "pos_m": 0.0, "band_m": 0.6, "full_proj": True},
-             {"name": "Web Plan (XY @Z=1.4m)", "axis": "Z", "pos_m": 1.4, "band_m": 0.18, "full_proj": False},
+             {"name": "Elevation (XZ)", "axis": "Y", "pos_m": 0.0, "band_m": 0.6, "full_proj": True, "sp34": True},
+             {"name": "Web Plan (XY @Z=1.4m)", "axis": "Z", "pos_m": 1.4, "band_m": 0.18, "full_proj": False, "sp34": True},
          ],
          [
              {"label": "End/Taper Shear Asv/s (a3)", "marks": ["a3"], "mode": "spacing", "array_axis": "X", "legs": 4, "unit": "mm²/m", "base_req": 4524, "base_prov": 4524, "base_label": "4L-T12@100", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 200, "zone_gap_m": 2.0},
@@ -2050,10 +2233,10 @@ def main() -> None:
          build_psc45_deck_slab,
          [
              {"name": "Sec B-B Trans X-Sec (X=22.5m)", "axis": "X", "pos_m": 22.5, "band_m": 0.18, "full_proj": False},
-             {"name": "Sec C-C End-Lip (Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.18, "full_proj": False},
-             {"name": "Sec D-D Over Girder (Y=0.0m)", "axis": "Y", "pos_m": 0.0, "band_m": 0.18, "full_proj": False},
-             {"name": "Sec E-E Cantilever (Y=3.8m)", "axis": "Y", "pos_m": 3.8, "band_m": 0.18, "full_proj": False},
-             {"name": "Deck Top Plan (XY)", "axis": "Z", "pos_m": 2.98, "band_m": 0.10, "full_proj": False},
+             {"name": "Sec C-C End-Lip Zoom (Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.18, "full_proj": False, "window_u": [-0.15, 2.2], "window_v": [2.2, 3.35]},
+             {"name": "Sec D-D Over Girder Zoom (Y=0m)", "axis": "Y", "pos_m": 0.0, "band_m": 0.18, "full_proj": False, "window_u": [-0.15, 2.2], "window_v": [2.2, 3.35]},
+             {"name": "Sec E-E Cantilever Zoom (Y=3.8m)", "axis": "Y", "pos_m": 3.8, "band_m": 0.18, "full_proj": False, "window_u": [-0.15, 2.4], "window_v": [2.2, 3.35]},
+             {"name": "Deck Top Plan (XY)", "axis": "Z", "pos_m": 2.98, "band_m": 0.12, "full_proj": False, "sp34": True},
          ],
          [
              {"label": "Deck Top Trans Ast (d1)", "marks": ["d1"], "mode": "spacing", "array_axis": "X", "legs": 1, "unit": "mm²/m", "base_req": 754, "base_prov": 754, "base_label": "T12@150 (3D)", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 250, "zone_gap_m": 5.0},
@@ -2067,9 +2250,9 @@ def main() -> None:
          "05_Dim_Sup_SH-1 + 08_RF_EndXG",
          build_psc45_end_xg,
          [
-             {"name": "Front Elevation (YZ @X=0)", "axis": "X", "pos_m": 0.0, "band_m": 0.25, "full_proj": False},
+             {"name": "Front Elevation (YZ @X=0)", "axis": "X", "pos_m": 0.0, "band_m": 0.25, "full_proj": False, "sp34": True},
              {"name": "Mid-Bay Section (XZ @Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.16, "full_proj": False},
-             {"name": "Top Plan (XY @Z=2.65m)", "axis": "Z", "pos_m": 2.65, "band_m": 0.20, "full_proj": False},
+             {"name": "Top Plan (XY @Z=2.65m)", "axis": "Z", "pos_m": 2.65, "band_m": 0.20, "full_proj": False, "sp34": True},
          ],
          [
              {"label": "End XG Top Main Ast (c1)", "marks": ["c1"], "mode": "count", "array_axis": "X", "unit": "mm²", "base_req": 3217, "base_prov": 3217, "base_label": "4-T32", "min_dia": 20, "max_dia": 32, "min_cnt": 3, "max_cnt": 8},
@@ -2082,9 +2265,9 @@ def main() -> None:
          "06_Dim_Sup_SH-2 + 09_RF_IntXG",
          build_psc45_int_xg,
          [
-             {"name": "Front Elevation (YZ @X=0)", "axis": "X", "pos_m": 0.0, "band_m": 0.20, "full_proj": False},
+             {"name": "Front Elevation (YZ @X=0)", "axis": "X", "pos_m": 0.0, "band_m": 0.20, "full_proj": False, "sp34": True},
              {"name": "Mid-Bay Section (XZ @Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.16, "full_proj": False},
-             {"name": "Top Plan (XY @Z=2.65m)", "axis": "Z", "pos_m": 2.65, "band_m": 0.20, "full_proj": False},
+             {"name": "Top Plan (XY @Z=2.65m)", "axis": "Z", "pos_m": 2.65, "band_m": 0.20, "full_proj": False, "sp34": True},
          ],
          [
              {"label": "Int XG Bot Main Ast (i2)", "marks": ["i2"], "mode": "count", "array_axis": "X", "unit": "mm²", "base_req": 2413, "base_prov": 2413, "base_label": "3-T32", "min_dia": 20, "max_dia": 32, "min_cnt": 3, "max_cnt": 7},
@@ -2098,9 +2281,9 @@ def main() -> None:
          build_psc45_abutment_raft,
          [
              {"name": "Sec A-A Abut Elev (Y=0.0m)", "axis": "Y", "pos_m": 0.0, "band_m": 0.22, "full_proj": False},
-             {"name": "Footing Plan (Z=0.4m)", "axis": "Z", "pos_m": 0.4, "band_m": 0.35, "full_proj": False},
-             {"name": "Shaft+Returns Plan (Z=3.8m)", "axis": "Z", "pos_m": 3.8, "band_m": 0.25, "full_proj": False},
-             {"name": "Cap+Pedestals Plan (Z=6.35m)", "axis": "Z", "pos_m": 6.35, "band_m": 0.35, "full_proj": False},
+             {"name": "Footing Plan (Z=0.4m)", "axis": "Z", "pos_m": 0.4, "band_m": 0.35, "full_proj": False, "sp34": True},
+             {"name": "Shaft+Returns Plan (Z=3.8m)", "axis": "Z", "pos_m": 3.8, "band_m": 0.25, "full_proj": False, "sp34": True},
+             {"name": "Cap+Pedestals Plan (Z=6.35m)", "axis": "Z", "pos_m": 6.35, "band_m": 0.35, "full_proj": False, "sp34": True},
              {"name": "Return Wall X-Sec (X=5.0m)", "axis": "X", "pos_m": 5.0, "band_m": 0.22, "full_proj": False},
          ],
          [

@@ -784,12 +784,14 @@ def build_psc45_end_xg() -> BridgeAssembly3D:
             y_i = sgn * 2400.0
             bars.append(RebarBar3D("c2", "END_XG", "4-T25 Outer Cantilever Top Bar (300 hook)", 25, [(xv, y_o, z_xg_top - 480.0), (xv, y_o, z_xg_top - 180.0), (xv, y_i, z_xg_top - 180.0)], (0, 1, 0), (1, 0, 0), "11", spacing_note="4-T25 Cantilever"))
 
-    # `c3` (2×3-T20 Bottom Outer Bay Dowels w/ 500 upturns) & `c3a` (2×3-T20 Bottom Central Girder Continuity, 2 layers!)
+    # `c3` (2×3-T20 Bottom Outer Bay Dowels w/ 500 upturns) & `c3a` (2×3-T20 Bottom Central Girder Continuity, side-by-side contact lap!)
     for z_lay in (z_xg_bot + 70.0, z_xg_bot + 125.0):
         for xv in xs_3:
             bars.append(RebarBar3D("c3", "END_XG", "2x3-T20 Bot Outer Dowel (500 upturn)", 20, [(xv, -3350.0, z_lay + 500.0), (xv, -3350.0, z_lay), (xv, -1100.0, z_lay)], (0, 1, 0), (1, 0, 0), "11", spacing_note="2x3-T20 Bot Outer"))
             bars.append(RebarBar3D("c3", "END_XG", "2x3-T20 Bot Outer Dowel (500 upturn)", 20, [(xv, +1100.0, z_lay), (xv, +3350.0, z_lay), (xv, +3350.0, z_lay + 500.0)], (0, 1, 0), (1, 0, 0), "11", spacing_note="2x3-T20 Bot Outer"))
-            bars.append(RebarBar3D("c3a", "END_XG", "2x3-T20 Bot Central Continuity (2 Layers)", 20, [(xv, -2100.0, z_lay + 24.0), (xv, +2100.0, z_lay + 24.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="2x3-T20 Bot Center"))
+            # Side-by-side contact lap (`xv + 22` inside stirrup) so bottom bars stay in 2 crisp rows (not 4 stacked rows!)
+            xv_lap = xv + (20.0 if xv < 80.0 else -20.0)
+            bars.append(RebarBar3D("c3a", "END_XG", "2x3-T20 Bot Central Continuity (2 Layers)", 20, [(xv_lap, -2100.0, z_lay), (xv_lap, +2100.0, z_lay)], (0, 1, 0), (1, 0, 0), "00", spacing_note="2x3-T20 Bot Center"))
 
     # `c4`, `c4a`, `c4b`, `c4c` (T12@200 Alternating Side-Face Horizontal Distribution Bars, Both Faces!)
     x_sf = 200.0 - cov - 18.0
@@ -816,11 +818,11 @@ def build_psc45_end_xg() -> BridgeAssembly3D:
             pts_xz = make_single_poly_rect_stirrup_135(-200.0 + cov + 6.0, z_xg_bot + cov + 6.0, THK_END_XG - 2 * cov - 12.0, (z_xg_top - z_xg_bot) - 2 * cov - 12.0, 12, hook_corner="TL")
             bars.append(RebarBar3D("c5", "END_XG", "2L-T12@125 Closed Bay Stirrup", 12, [(x, yv, z) for x, z in pts_xz], (0, 0, 1), (0, 1, 0), "51", is_stirrup=True, spacing_note="2L-T12@125 Stirrup"))
             yv += 125.0
-        # `c6` Staggered horizontal cross-links @ 300 c/c horizontally × 400 vertically
+        # `c6` Staggered horizontal cross-links aligned DIRECTLY onto `c4` side-face Z-elevations (`z_xg_bot + 260 + k*200`)!
         yv = y_start + 150.0
         while yv <= y_end - 100.0:
-            for z_lk in (z_xg_bot + 650.0, z_xg_bot + 1250.0, z_xg_bot + 1850.0):
-                bars.append(RebarBar3D("c6", "END_XG", "T10@300 Staggered Cross-Link", 10, [(-x_sf + 10.0, yv, z_lk - 60.0), (-x_sf + 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk - 60.0)], (1, 0, 0), (0, 1, 0), "99", spacing_note="T10@300 Cross-Link"))
+            for z_lk in (z_xg_bot + 660.0, z_xg_bot + 1260.0, z_xg_bot + 1860.0):
+                bars.append(RebarBar3D("c6", "END_XG", "T10@300 Staggered Cross-Link (Tied to c4)", 10, [(-x_sf + 10.0, yv, z_lk - 55.0), (-x_sf + 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk - 55.0)], (1, 0, 0), (0, 1, 0), "99", spacing_note="T10@300 Cross-Link"))
             yv += 300.0
 
     for y_stub in (-3360.0, -2640.0, -360.0, +360.0, +2640.0, +3360.0):
@@ -862,19 +864,20 @@ def build_psc45_int_xg() -> BridgeAssembly3D:
     cov = COV_CAST
     xs_3 = (-75.0, 0.0, +75.0)
 
-    # `i1` (3-T25 Top L1 w/ 100 hooks) & `i1a` (3-T25 Top L2 w/ 100 hooks)
+    # `i1` (3-T25 Top L1 w/ 90 hook inside 150mm outer PSC top flange) & `i1a` (3-T25 Top L2 anchored inside 300mm outer PSC web — 0 B-Rep protrusion!)
     for xv in xs_3:
-        bars.append(RebarBar3D("i1", "INT_XG", "3-T25 Top Layer 1 (100 hooks)", 25, [(xv, -3380.0, z_xg_top - 160.0), (xv, -3380.0, z_xg_top - 60.0), (xv, +3380.0, z_xg_top - 60.0), (xv, +3380.0, z_xg_top - 160.0)], (0, 1, 0), (1, 0, 0), "21", spacing_note="3-T25 Top L1"))
-        bars.append(RebarBar3D("i1a", "INT_XG", "3-T25 Top Layer 2 (100 hooks)", 25, [(xv, -3340.0, z_xg_top - 220.0), (xv, -3340.0, z_xg_top - 120.0), (xv, +3340.0, z_xg_top - 120.0), (xv, +3340.0, z_xg_top - 220.0)], (0, 1, 0), (1, 0, 0), "21", spacing_note="3-T25 Top L2"))
+        bars.append(RebarBar3D("i1", "INT_XG", "3-T25 Top Layer 1 (Hook inside PSC Flange)", 25, [(xv, -3380.0, z_xg_top - 125.0), (xv, -3380.0, z_xg_top - 60.0), (xv, +3380.0, z_xg_top - 60.0), (xv, +3380.0, z_xg_top - 125.0)], (0, 1, 0), (1, 0, 0), "21", spacing_note="3-T25 Top L1"))
+        bars.append(RebarBar3D("i1a", "INT_XG", "3-T25 Top Layer 2 (Hook inside PSC Web)", 25, [(xv, -3080.0, z_xg_top - 220.0), (xv, -3080.0, z_xg_top - 120.0), (xv, +3080.0, z_xg_top - 120.0), (xv, +3080.0, z_xg_top - 220.0)], (0, 1, 0), (1, 0, 0), "21", spacing_note="3-T25 Top L2"))
 
-    # `i2` (3-T32 Bot L1), `i2a` (3-T20 Outer Bay Bot L2), `i2b` (3-T20 Center Bot L1), `i2c` (3-T20 Center Bot L2)
-    z_b1, z_b2 = z_xg_bot + 70.0, z_xg_bot + 125.0
+    # `i2` (3-T32 Bot L1), `i2a` (3-T20 Outer Bay Bot L2), `i2b` (3-T20 Center Bot L1), `i2c` (3-T20 Center Bot L2 — side-by-side contact lap!)
+    z_b1, z_b2 = z_xg_bot + 72.0, z_xg_bot + 132.0
     for xv in xs_3:
+        xv_lap = xv + (20.0 if xv < 60.0 else -20.0)
         bars.append(RebarBar3D("i2", "INT_XG", "3-T32 Bottom Layer 1 Main", 32, [(xv, -3100.0, z_b1), (xv, +3100.0, z_b1)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T32 Bot L1"))
         bars.append(RebarBar3D("i2a", "INT_XG", "3-T20 Outer Bay Bot Layer 2", 20, [(xv, -3100.0, z_b2), (xv, -1200.0, z_b2)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T20 Bot Outer"))
         bars.append(RebarBar3D("i2a", "INT_XG", "3-T20 Outer Bay Bot Layer 2", 20, [(xv, +1200.0, z_b2), (xv, +3100.0, z_b2)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T20 Bot Outer"))
-        bars.append(RebarBar3D("i2b", "INT_XG", "3-T20 Center Continuity Bot L1", 20, [(xv, -2000.0, z_b1 + 32.0), (xv, +2000.0, z_b1 + 32.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T20 Bot Ctr L1"))
-        bars.append(RebarBar3D("i2c", "INT_XG", "3-T20 Center Continuity Bot L2", 20, [(xv, -2000.0, z_b2 + 26.0), (xv, +2000.0, z_b2 + 26.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T20 Bot Ctr L2"))
+        bars.append(RebarBar3D("i2b", "INT_XG", "3-T20 Center Continuity Bot L1", 20, [(xv_lap, -2000.0, z_b1), (xv_lap, +2000.0, z_b1)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T20 Bot Ctr L1"))
+        bars.append(RebarBar3D("i2c", "INT_XG", "3-T20 Center Continuity Bot L2", 20, [(xv_lap, -2000.0, z_b2), (xv_lap, +2000.0, z_b2)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T20 Bot Ctr L2"))
 
     # `i3`, `i3a`, `i3b`, `i3c` (T16@250 Alternating Side-Face Horizontal Bars, Both Faces!)
     x_sf = 150.0 - cov - 18.0
@@ -901,10 +904,11 @@ def build_psc45_int_xg() -> BridgeAssembly3D:
             pts_xz = make_single_poly_rect_stirrup_135(-150.0 + cov + 6.0, z_xg_bot + cov + 6.0, THK_INT_XG - 2 * cov - 12.0, (z_xg_top - z_xg_bot) - 2 * cov - 12.0, 12, hook_corner="TL")
             bars.append(RebarBar3D("i4", "INT_XG", "2L-T12@125 Closed Bay Stirrup", 12, [(x, yv, z) for x, z in pts_xz], (0, 0, 1), (0, 1, 0), "51", is_stirrup=True, spacing_note="2L-T12@125 Stirrup"))
             yv += 125.0
+        # `i5` Cross-links aligned DIRECTLY onto `i3` side-face Z-elevations (`z_xg_bot + 260 + k*250`: 510, 1260, 1760)!
         yv = y_start + 150.0
         while yv <= y_end - 100.0:
-            for z_lk in (z_xg_bot + 620.0, z_xg_bot + 1220.0, z_xg_bot + 1820.0):
-                bars.append(RebarBar3D("i5", "INT_XG", "T10@300 Staggered Cross-Link", 10, [(-x_sf + 10.0, yv, z_lk - 50.0), (-x_sf + 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk - 50.0)], (1, 0, 0), (0, 1, 0), "99", spacing_note="T10@300 Cross-Link"))
+            for z_lk in (z_xg_bot + 510.0, z_xg_bot + 1260.0, z_xg_bot + 1760.0):
+                bars.append(RebarBar3D("i5", "INT_XG", "T10@300 Staggered Cross-Link (Tied to i3)", 10, [(-x_sf + 10.0, yv, z_lk - 45.0), (-x_sf + 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk), (+x_sf - 10.0, yv, z_lk - 45.0)], (1, 0, 0), (0, 1, 0), "99", spacing_note="T10@300 Cross-Link"))
             yv += 300.0
 
     for y_stub in (-2920.0, -80.0, +80.0, +2920.0):
