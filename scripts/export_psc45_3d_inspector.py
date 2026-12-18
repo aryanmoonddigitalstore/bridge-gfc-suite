@@ -431,6 +431,10 @@ VIEWER_HTML = r"""<!DOCTYPE html>
         <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
           <input id="chk-v2-labels" type="checkbox" checked /> Auto Callouts
         </label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <input id="chk-v2-dims" type="checkbox" checked /> Auto Dims (mm)
+        </label>
+        <button class="v2-btn" id="btn-v2-measure" title="Click 2 points in 2D view to measure exact mm">Measure</button>
         <button class="v2-btn" id="btn-v2-fit">Fit View</button>
       </div>
       <div id="canvas-2d-wrap">
@@ -587,6 +591,9 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     lx: 0, ly: 0,
     lastBounds: { minU: -1, maxU: 1, minV: -1, maxV: 1 },
     hitItems: [], // { type:'dot'|'seg', mark, info, x1, y1, x2, y2, r }
+    measureMode: false,
+    measurePts: [], // [{u, v}]
+    xform: { w: 640, h: 480, cu: 0, cv: 0, sc: 100, panX: 0, panY: 0 },
   };
 
   const camState = { theta: -0.72, phi: 1.08, radius: 20, tx: 0, ty: 0, tz: 0 };
@@ -785,6 +792,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
 
     function toSX(u) { return w * 0.5 + (u - cu) * sc + v2State.panX; }
     function toSY(v) { return h * 0.5 - (v - cv) * sc + v2State.panY; }
+    v2State.xform = { w, h, cu, cv, sc, panX: v2State.panX, panY: v2State.panY };
 
     // Engineering millimeter grid
     const gridStep = (du / v2State.zoom > 20) ? 5.0 : ((du / v2State.zoom > 6) ? 1.0 : ((du / v2State.zoom > 2) ? 0.5 : 0.2));
@@ -810,6 +818,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
 
     // 1. CONCRETE 2D OUTLINE (DIRECTLY SLICED OR PROJECTED FROM 3D MESHES!)
     const visSolidComp = new Set(solidMeshes.filter(s => s.mesh.visible).map(s => s.component_id));
+    const concSegs = []; // [u1, v1, u2, v2] collected for 100% live geometry-driven Auto-Dimensions!
     ctx2d.strokeStyle = "#0f172a";
     ctx2d.lineWidth = fullProj ? 1.0 : 2.0;
     ctx2d.beginPath();
@@ -817,7 +826,6 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       if (!visSolidComp.has(s.component_id)) return;
       const vs = s.verts, ix = s.idx;
       if (fullProj) {
-        // Project boundary/crease edges directly from 3D solid
         const seen = new Set();
         for (let t = 0; t < ix.length; t += 3) {
           const i0 = ix[t] * 3, i1 = ix[t + 1] * 3, i2 = ix[t + 2] * 3;
@@ -829,15 +837,14 @@ VIEWER_HTML = r"""<!DOCTYPE html>
             const k = `${Math.round(u1[0]*100)},${Math.round(u1[1]*100)}_${Math.round(u2[0]*100)},${Math.round(u2[1]*100)}`;
             if (seen.has(k)) continue;
             seen.add(k);
-            // Draw outer structural silhouettes lightly
             if (Math.hypot(u1[0] - u2[0], u1[1] - u2[1]) > 0.08) {
               ctx2d.moveTo(toSX(u1[0]), toSY(u1[1]));
               ctx2d.lineTo(toSX(u2[0]), toSY(u2[1]));
+              concSegs.push([u1[0], u1[1], u2[0], u2[1]]);
             }
           }
         }
       } else {
-        // EXACT 3D PLANE-TRIANGLE INTERSECTION (TRUE CROSS-SECTION!)
         for (let t = 0; t < ix.length; t += 3) {
           const i0 = ix[t] * 3, i1 = ix[t + 1] * 3, i2 = ix[t + 2] * 3;
           const seg = _sliceTriangleAgainstPlane(
@@ -849,6 +856,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
           if (seg) {
             ctx2d.moveTo(toSX(seg[0]), toSY(seg[1]));
             ctx2d.lineTo(toSX(seg[2]), toSY(seg[3]));
+            concSegs.push(seg);
           }
         }
       }
@@ -1003,6 +1011,189 @@ VIEWER_HTML = r"""<!DOCTYPE html>
         ctx2d.textBaseline = "middle";
         ctx2d.fillText(txt, lx, ly + 0.5);
       });
+    }
+
+    // 3B. LIVE GEOMETRY-DRIVEN AUTO-DIMENSIONS (mm) COMPUTED DIRECTLY FROM SLICED 3D CONCRETE & REBAR!
+    function drawCadDimH(u1, u2, vRef, yOffsetPx, labelStr, col) {
+      const x1 = toSX(u1), x2 = toSX(u2), yRef = toSY(vRef);
+      const yDim = yRef + yOffsetPx;
+      if (Math.abs(x2 - x1) < 16) return;
+      ctx2d.save();
+      ctx2d.strokeStyle = col || "#0369a1";
+      ctx2d.fillStyle = col || "#0369a1";
+      ctx2d.lineWidth = 1.0;
+      const extDir = yOffsetPx >= 0 ? 1 : -1;
+      ctx2d.beginPath();
+      // Extension lines
+      ctx2d.moveTo(x1, yRef + extDir * 4); ctx2d.lineTo(x1, yDim + extDir * 5);
+      ctx2d.moveTo(x2, yRef + extDir * 4); ctx2d.lineTo(x2, yDim + extDir * 5);
+      // Dimension line
+      ctx2d.moveTo(x1, yDim); ctx2d.lineTo(x2, yDim);
+      // 45° architectural ticks
+      ctx2d.moveTo(x1 - 3.5, yDim + 3.5); ctx2d.lineTo(x1 + 3.5, yDim - 3.5);
+      ctx2d.moveTo(x2 - 3.5, yDim + 3.5); ctx2d.lineTo(x2 + 3.5, yDim - 3.5);
+      ctx2d.stroke();
+      // Crisp pill-backed mm text
+      ctx2d.font = "bold 10.5px Segoe UI, sans-serif";
+      const tw = ctx2d.measureText(labelStr).width + 8;
+      const mx = 0.5 * (x1 + x2);
+      ctx2d.fillStyle = "rgba(255,255,255,0.92)";
+      ctx2d.fillRect(mx - tw * 0.5, yDim - 7, tw, 14);
+      ctx2d.fillStyle = col || "#0369a1";
+      ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+      ctx2d.fillText(labelStr, mx, yDim);
+      ctx2d.restore();
+    }
+
+    function drawCadDimV(v1, v2, uRef, xOffsetPx, labelStr, col) {
+      const y1 = toSY(v1), y2 = toSY(v2), xRef = toSX(uRef);
+      const xDim = xRef + xOffsetPx;
+      if (Math.abs(y2 - y1) < 14) return;
+      ctx2d.save();
+      ctx2d.strokeStyle = col || "#0369a1";
+      ctx2d.fillStyle = col || "#0369a1";
+      ctx2d.lineWidth = 1.0;
+      const extDir = xOffsetPx >= 0 ? 1 : -1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(xRef + extDir * 4, y1); ctx2d.lineTo(xDim + extDir * 5, y1);
+      ctx2d.moveTo(xRef + extDir * 4, y2); ctx2d.lineTo(xDim + extDir * 5, y2);
+      ctx2d.moveTo(xDim, y1); ctx2d.lineTo(xDim, y2);
+      ctx2d.moveTo(xDim - 3.5, y1 + 3.5); ctx2d.lineTo(xDim + 3.5, y1 - 3.5);
+      ctx2d.moveTo(xDim - 3.5, y2 + 3.5); ctx2d.lineTo(xDim + 3.5, y2 - 3.5);
+      ctx2d.stroke();
+      ctx2d.font = "bold 10px Segoe UI, sans-serif";
+      const my = 0.5 * (y1 + y2);
+      const tw = ctx2d.measureText(labelStr).width + 6;
+      ctx2d.fillStyle = "rgba(255,255,255,0.92)";
+      ctx2d.fillRect(xDim - tw * 0.5, my - 6.5, tw, 13);
+      ctx2d.fillStyle = col || "#0369a1";
+      ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+      ctx2d.fillText(labelStr, xDim, my);
+      ctx2d.restore();
+    }
+
+    if (document.getElementById("chk-v2-dims").checked && concSegs.length) {
+      let cMinU = Infinity, cMaxU = -Infinity, cMinV = Infinity, cMaxV = -Infinity;
+      const vHits = [];
+      for (let i = 0; i < concSegs.length; i++) {
+        const [u1, v1, u2, v2] = concSegs[i];
+        cMinU = Math.min(cMinU, u1, u2); cMaxU = Math.max(cMaxU, u1, u2);
+        cMinV = Math.min(cMinV, v1, v2); cMaxV = Math.max(cMaxV, v1, v2);
+        // Horizontal concrete step/ledge elevations & corner breakpoints
+        if (Math.abs(v2 - v1) < 0.015 && Math.abs(u2 - u1) > 0.04) {
+          vHits.push(0.5 * (v1 + v2));
+        }
+        vHits.push(v1, v2);
+      }
+      const totWmm = Math.round((cMaxU - cMinU) * 1000);
+      const totHmm = Math.round((cMaxV - cMinV) * 1000);
+
+      // Measure width at a specific V-elevation by slicing concrete segments against v = vQuery!
+      function widthAtV(vQuery) {
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < concSegs.length; i++) {
+          const [u1, v1, u2, v2] = concSegs[i];
+          if ((v1 <= vQuery && v2 >= vQuery) || (v2 <= vQuery && v1 >= vQuery)) {
+            const dvS = v2 - v1;
+            if (Math.abs(dvS) < 1e-6) {
+              lo = Math.min(lo, u1, u2); hi = Math.max(hi, u1, u2);
+            } else {
+              const t = (vQuery - v1) / dvS;
+              const ui = u1 + t * (u2 - u1);
+              lo = Math.min(lo, ui); hi = Math.max(hi, ui);
+            }
+          }
+        }
+        return (hi > lo + 0.02) ? [lo, hi, Math.round((hi - lo) * 1000)] : null;
+      }
+
+      // 1) Overall Width (Top) & Bottom Width (Bottom)
+      drawCadDimH(cMinU, cMaxU, cMaxV, -32, `${totWmm}`, "#0369a1");
+      const botW = widthAtV(cMinV + 0.04);
+      if (botW && Math.abs(botW[2] - totWmm) > 25) {
+        drawCadDimH(botW[0], botW[1], cMinV, +22, `${botW[2]}`, "#0369a1");
+      } else {
+        drawCadDimH(cMinU, cMaxU, cMinV, +22, `${totWmm}`, "#0369a1");
+      }
+
+      // 2) Live Mid-Height Web/Stem Width (auto-updates 900 -> 600 -> 300 as you slide across taper!)
+      if (!fullProj) {
+        const vMid = cMinV + (cMaxV - cMinV) * 0.52;
+        const midW = widthAtV(vMid);
+        if (midW && midW[2] < totWmm - 20) {
+          drawCadDimH(midW[0], midW[1], vMid, 0, `W=${midW[2]}`, "#0f766e");
+        }
+      }
+
+      // 3) Overall Height (Outer Right) + Automatic Concrete Step Chain (Inner Right)!
+      const vSorted = vHits.sort((a, b) => a - b);
+      const vLevels = [];
+      for (let i = 0; i < vSorted.length; i++) {
+        if (!vLevels.length || vSorted[i] - vLevels[vLevels.length - 1] > 0.06) {
+          vLevels.push(vSorted[i]);
+        }
+      }
+      // Keep up to 7 crisp major vertical steps
+      const hasSteps = (!fullProj && vLevels.length >= 3 && vLevels.length <= 8);
+      if (hasSteps) {
+        for (let i = 0; i < vLevels.length - 1; i++) {
+          const stepMm = Math.round((vLevels[i + 1] - vLevels[i]) * 1000);
+          if (stepMm >= 60) {
+            drawCadDimV(vLevels[i], vLevels[i + 1], cMaxU, +26, `${stepMm}`, "#0284c7");
+          }
+        }
+        drawCadDimV(cMinV, cMaxV, cMaxU, +62, `${totHmm}`, "#0369a1");
+      } else {
+        drawCadDimV(cMinV, cMaxV, cMaxU, +28, `${totHmm}`, "#0369a1");
+      }
+
+      // 4) Auto-detect Rebar Projection Above Concrete Top (e.g. +150mm Shear Keys into Deck!)
+      let maxBarV = cMaxV;
+      rebarMeshes.forEach(rm => {
+        if (!rm.mesh.visible) return;
+        const sg = rm.info.segs;
+        for (let i = 0; i < sg.length; i += 6) {
+          const pA = _getUV(axis, sg[i], sg[i + 1], sg[i + 2]);
+          const pB = _getUV(axis, sg[i + 3], sg[i + 4], sg[i + 5]);
+          if (pA[1] > maxBarV) maxBarV = pA[1];
+          if (pB[1] > maxBarV) maxBarV = pB[1];
+        }
+      });
+      const projMm = Math.round((maxBarV - cMaxV) * 1000);
+      if (!fullProj && projMm >= 50 && projMm <= 400) {
+        drawCadDimV(cMaxV, maxBarV, cMinU, -28, `+${projMm}`, "#b45309");
+      }
+    }
+
+    // 3C. INTERACTIVE 2-CLICK MEASURE OVERLAY (`Measure` tool!)
+    if (v2State.measurePts.length) {
+      ctx2d.save();
+      ctx2d.strokeStyle = "#db2777";
+      ctx2d.fillStyle = "#db2777";
+      ctx2d.lineWidth = 1.8;
+      v2State.measurePts.forEach(pt => {
+        const sx = toSX(pt.u), sy = toSY(pt.v);
+        ctx2d.beginPath(); ctx2d.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx2d.fill();
+      });
+      if (v2State.measurePts.length === 2) {
+        const p1 = v2State.measurePts[0], p2 = v2State.measurePts[1];
+        const sx1 = toSX(p1.u), sy1 = toSY(p1.v), sx2 = toSX(p2.u), sy2 = toSY(p2.v);
+        ctx2d.setLineDash([5, 4]);
+        ctx2d.beginPath(); ctx2d.moveTo(sx1, sy1); ctx2d.lineTo(sx2, sy2); ctx2d.stroke();
+        ctx2d.setLineDash([]);
+        const duMm = Math.round(Math.abs(p2.u - p1.u) * 1000);
+        const dvMm = Math.round(Math.abs(p2.v - p1.v) * 1000);
+        const distMm = Math.round(Math.hypot(p2.u - p1.u, p2.v - p1.v) * 1000);
+        const txt = `DIST: ${distMm} mm (ΔH=${duMm}, ΔV=${dvMm})`;
+        ctx2d.font = "bold 11px Segoe UI, sans-serif";
+        const tw = ctx2d.measureText(txt).width + 12;
+        const mx = 0.5 * (sx1 + sx2), my = 0.5 * (sy1 + sy2) - 14;
+        ctx2d.fillStyle = "#fdf2f8"; ctx2d.strokeStyle = "#db2777"; ctx2d.lineWidth = 1.4;
+        ctx2d.beginPath(); ctx2d.roundRect(mx - tw * 0.5, my - 10, tw, 20, 5); ctx2d.fill(); ctx2d.stroke();
+        ctx2d.fillStyle = "#9d174d"; ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+        ctx2d.fillText(txt, mx, my);
+      }
+      ctx2d.restore();
     }
 
     // 4. TITLE BLOCK & SCALE BAR
@@ -1649,6 +1840,16 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     render2DFrom3D();
   });
   document.getElementById("chk-v2-labels").addEventListener("change", render2DFrom3D);
+  document.getElementById("chk-v2-dims").addEventListener("change", render2DFrom3D);
+  document.getElementById("btn-v2-measure").addEventListener("click", e => {
+    v2State.measureMode = !v2State.measureMode;
+    v2State.measurePts = [];
+    e.target.classList.toggle("active", v2State.measureMode);
+    document.getElementById("hud-2d-info").textContent = v2State.measureMode
+      ? "MEASURE MODE ON: Click any 2 points in 2D view to measure exact mm (click Measure again to exit)"
+      : "Live 2D Projection Cut Directly From 3D Model | Wheel = Zoom | Drag = Pan";
+    render2DFrom3D();
+  });
   document.getElementById("btn-v2-fit").addEventListener("click", () => { fit2DView(); render2DFrom3D(); });
 
   c2d.addEventListener("wheel", e => {
@@ -1657,6 +1858,17 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     render2DFrom3D();
   }, { passive: false });
   c2d.addEventListener("pointerdown", e => {
+    if (v2State.measureMode && e.button === 0) {
+      const rect = c2d.getBoundingClientRect();
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+      const xf = v2State.xform;
+      const u = xf.cu + (sx - xf.w * 0.5 - xf.panX) / xf.sc;
+      const v = xf.cv - (sy - xf.h * 0.5 - xf.panY) / xf.sc;
+      if (v2State.measurePts.length >= 2) v2State.measurePts = [];
+      v2State.measurePts.push({ u, v });
+      render2DFrom3D();
+      return;
+    }
     v2State.drag = true; v2State.lx = e.clientX; v2State.ly = e.clientY;
     c2d.setPointerCapture(e.pointerId);
   });
