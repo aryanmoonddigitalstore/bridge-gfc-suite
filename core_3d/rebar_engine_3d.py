@@ -460,8 +460,10 @@ def verify_3d_containment_and_clashes(
     cover_tolerance_mm: float = 3.0,
     min_expected_cover_mm: float = 38.0,
     clash_tol_mm: float = 0.5,
+    skew_tan: float = 0.0,
 ) -> dict[str, Any]:
     x_min_c, x_max_c = x_bounds
+    cos_skew = 1.0 / math.sqrt(1.0 + skew_tan * skew_tan) if abs(skew_tan) > 1e-9 else 1.0
     protrusions: list[dict[str, Any]] = []
     min_cover_by_mark: dict[str, float] = {}
 
@@ -477,8 +479,10 @@ def verify_3d_containment_and_clashes(
                 t = k / n_sub
                 sample_pts.append((p0[0] + t * (p1[0] - p0[0]), p0[1] + t * (p1[1] - p0[1]), p0[2] + t * (p1[2] - p0[2])))
         for x, y, z in sample_pts:
-            cx_clear = min(x - x_min_c, x_max_c - x) - rad
-            poly = section_polygon_fn(x)
+            # Inverse-unshear into local deck/girder X for skewed bridges (exact affine inverse of x' = x + y*tan(skew))
+            x_loc = x - y * skew_tan
+            cx_clear = min(x_loc - x_min_c, x_max_c - x_loc) * cos_skew - rad
+            poly = section_polygon_fn(x_loc)
             pt = Point(y, z)
             cyz_clear = (poly.exterior.distance(pt) - rad) if poly.contains(pt) else (-poly.exterior.distance(pt) - rad)
             eff_cov = min(cx_clear, cyz_clear)

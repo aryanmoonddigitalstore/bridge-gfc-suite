@@ -1,72 +1,55 @@
-# 00_SKILL_SOUL.md — `bridge-gfc-suite` (`v3.0`) की आत्मा (THE PURE SOUL OF THE SKILL)
+# 00_SKILL_SOUL.md — `bridge-gfc-suite` (`v4.0`) की आत्मा (THE PURE SOUL OF THE SKILL)
 
-> **अनिवार्य प्रथम पठन एवं संदर्भ नियम (MANDATORY WITH EVERY RESPONSE — Kapil Sir, `K-280`, `K-293`, `K-304` & `K-305`, 2026-12-16):**
+> **अनिवार्य प्रथम पठन एवं संदर्भ नियम (MANDATORY WITH EVERY RESPONSE — Kapil Sir, `K-280`, `K-293`, `K-305`, `K-306`, `K-307`, `K-308`, 2026-12-18):**
 > किसी भी ब्रिज ड्रॉइंग, रिसर्च, ऑडिट या रिपोर्ट पर काम शुरू करने से **पहले सबसे पहले इस आत्मा फ़ाइल (`00_SKILL_SOUL.md`) और अलग मास्टर इंडेक्स फ़ाइल (`01_MASTER_INDEX.md`) को पढ़ना अनिवार्य है**, तथा `bridge-gfc-suite` से जुड़े **हर रिस्पॉन्स के साथ इन दोनों फ़ाइलों का संदर्भ/लिंक भेजना अनिवार्य है**।
-> *(कपिल सर के आदेश `K-293` के अनुसार **Skill Soul** और **Master Index** दो अलग-अलग समर्पित फ़ाइलें हैं — आत्मा में अटल सिद्धांत रहते हैं और मास्टर इंडेक्स में सभी `v3.0` Draftsman कॉम्पोनेंट्स, SOPs व रेफ़रेंस शीट्स की संपूर्ण सूची।)*
+> *(कपिल सर के आदेश `K-293` के अनुसार **Skill Soul** और **Master Index** दो अलग-अलग समर्पित फ़ाइलें हैं — आत्मा में अटल सिद्धांत रहते हैं और मास्टर इंडेक्स में सभी `v4.0` 3D कॉम्पोनेंट्स, `v3.0` फ़ॉलबैक कॉम्पोनेंट्स व रेफ़रेंस लाइब्रेरी की संपूर्ण सूची।)*
 
 ---
 
 ## 00. सर्वोपरि गुणवत्ता मंत्र — हमेशा 100% प्रोफेशनल कंसल्टेंट ड्रॉइंग (`K-284`)
 - **कभी भी जल्दबाज़ी में कच्ची, आधी-खाली या जेनेरिक/स्कीमैटिक ड्रॉइंग नहीं बनानी!**
-- चाहे थोड़ा समय क्यों न लगे, हर ड्रॉइंग को **असली भारतीय NHAI / PWD / IRC कंसल्टेंसी सबमिशन क्वालिटी** (मोनोक्रोम जेट-ब्लैक लाइनवेट हायरार्की, फुल-विड्थ बॉटम टाइटल ब्लॉक, असली `Ast/Asv` बार-एरिया सत्यापन (`0 DEFICIT`), `1` एकल सतत `LWPOLYLINE` प्रति `135°` स्टिरप (`P-GLB-02`), नेटिव `DIMENSION` + `LEADER`, 100% द्वि-दिशात्मक BBS पैरिटी, और विज़न ऑडिट पास) पर ही बनाना और डिलीवर करना है।
+- चाहे थोड़ा समय क्यों न लगे, हर ड्रॉइंग को **असली भारतीय NHAI / PWD / IRC कंसल्टेंसी सबमिशन क्वालिटी** (मोनोक्रोम जेट-ब्लैक लाइनवेट हायरार्की, असली `IRC:112` `Ast/Asv` `0 DEFICIT`, `0` 3D Protrusions, `0` 3D Bar-to-Bar Clashes, `1` एकल सतत `LWPOLYLINE` प्रति `135°` स्टिरप (`P-GLB-02`), नेटिव `DIMENSION` + `LEADER`, 100% 3-Way `3D ↔ 2D ↔ BBS` पैरिटी, और विज़न ऑडिट पास) पर ही बनाना और डिलीवर करना है।
 
 ---
 
-## 0A. `v3.0` ड्राफ्ट्समैन स्टेप-बाय-स्टेप कॉम्पोनेंट आर्किटेक्चर + `IRC:112` बार-एरिया ऑटो-साइज़र + अधिकतम फ़्लेक्सिबिलिटी (`DRAFTSMAN COMPONENT ARCHITECTURE — K-305`, 2026-12-16)
-- **मूल सत्य (क्यों फिक्स्ड स्पैन टेम्पलेट या कच्चे टेक्स्ट AutoLISP की बजाय ड्राफ्ट्समैन कॉम्पोनेंट इंजन सर्वश्रेष्ठ है):**
-  1. फिक्स्ड-स्पैन शीट टेम्पलेट्स में रैंडम स्पैन देने पर स्केल/लेआउट टूटने या बिना `Ast_req` जाँचे हार्डकोडेड सरिये छपने का ख़तरा रहता है।
-  2. बिना गणितीय इंजन के केवल टेक्स्ट से रॉ AutoLISP या SVG लिखने पर कोऑर्डिनेट ओवरलैप होते हैं (और SVG AutoCAD में लाइव `<>` `DIMENSION`s के साथ एडिटेबल नहीं होता)।
-  3. **सर्वश्रेष्ठ समाधान (`bridge-gfc-suite v3.0` — `K-305`):** स्किल हर ब्रिज को एक **सीनियर ब्रिज ड्राफ्ट्समैन की तरह कॉम्पोनेंट-दर-कॉम्पोनेंट** (`draftsman_components/cmp_01..cmp_11` + `component_drafting_sops/01..11`) बनाती है:
-- **अटल 5-सूत्री `v3.0` कॉम्पोनेंट अनुशासन (NEVER BREAK!):**
-  1. **अधिकतम फ़्लेक्सिबिलिटी — केवल वही कॉम्पोनेंट और वही सरिये बनें जिनकी ज़रूरत है:**
-     - यूज़र चाहे **1 अकेला कॉम्पोनेंट** (`--only CMP-02` या `CMP-08`) माँगे या **पूरा मल्टी-स्पैन ब्रिज सेट**, चाहे **कोई भी रैंडम स्पैन** (`13.2m`, `17.8m`, `19.5+22.0+19.5m`, `33.6m`, `37.5m`) हो — हर कॉम्पोनेंट ऑटो-स्केल और लाइव वेरिएबल्स (`spec` / Handover JSON) से चलता है।
-     - हर वैकल्पिक तत्व **कंडीशनल टॉगल** से नियंत्रित होता है (`show_stone_pitching`, `include_lifting_lugs`, `include_crash_barrier`, `include_return_walls`, `include_stoppers`, `include_jacking_mesh`, `pier_style='circular_columns'|'wall_stadium'`, `foundation_type='open_raft'|'bored_pile'`, `diaphragm_role='end_jacking'|'intermediate'`, `n_cells=1..4`, `n_pile_rows x n_pile_cols`, `n_splices`) — जो `False` या अनावश्यक हो वह **ड्रॉइंग, कॉलआउट और BBS तीनों से शून्य (100% OMITTED)** रहता है!
-  2. **असली `IRC:112-2020 / IS:1786 / IRC:78` बार-एरिया ऑटो-साइज़र (`sheet_templates_lib/rebar_area_engine.py` — `0 DEFICIT` गारंटी):**
-     - हर रीबार कॉम्पोनेंट ड्रॉइंग से पहले `Ast_provided >= max(Ast_req, Ast_min)` और `Asv/s_provided >= max(Asv/s_req, Asv/s_min)` की गणितीय जाँच करता है, सही `nos / dia / layers / legs / spacing` स्वतः निकालता है, और **किसी भी ज़ोन में `DEFICIT` होने पर हार्ड-अबॉर्ट** करता है। हर शीट के राइट टावर में **`Ast_req vs Ast_prov` Compliance Table** छपना अनिवार्य है।
-  3. **ड्यूल नेटिव आउटपुट + एकल सतत `LWPOLYLINE` स्टिरप लॉ (`P-GLB-02`):**
-     - हर कॉम्पोनेंट एक ही रन में **शुद्ध `1:1 mm` नेटिव `.DXF` + एडिटेबल `.LSP` + `300/350 DPI` `_WHITE.pdf/.png`** बनाता है।
-     - हर बंद `135°` सीस्मिक स्टिरप **केवल 1 एकल सतत `LWPOLYLINE`** (`Hook Tail 1 -> 135° smooth arc -> 3x 90° smooth arcs -> 135° smooth arc -> parallel Hook Tail 2`, `2*R` अंतराल, शून्य टूटे सेगमेंट, शून्य क्रॉसिंग `X`) से बनता है (`sheet_cad_engine.py: rebar_stirrup_135`)!
-  4. **अनिवार्य "मिसिंग कॉम्पोनेंट पर रुको और पूछो" गेट (`scripts/draftsman_orchestrator.py` + `DRAFTSMAN_COMPONENTS_REGISTRY.json` — `K-304 / K-305`):**
-     - `CMP-01` से `CMP-11` (`SLAB`, `BOXB`, `TBEAM`, `PSCI`, `SPLATE`, `open_raft`, `bored_pile`, `wall_stadium`, `circular_columns`) तुरंत सक्रिय हैं।
-     - यदि यूज़र कोई ऐसा एग्ज़ॉटिक कॉम्पोनेंट माँगे जिसकी Draftsman SOP अभी नहीं बनी है (`CMP-12` Well Caisson, `CMP-13` PSC Box, `CMP-14` Steel Truss/Arch, `CMP-15` Cable-Stayed/Extradosed), तो ऑर्केस्ट्रेटर **`COMPONENT_SOP_MISSING_STOP_AND_ASK` (exit code 2)** देकर तुरंत रुकता है और कभी कच्ची/जेनेरिक ड्रॉइंग नहीं बनाता — बल्कि पहले नई स्थायी Component SOP व Builder बनाने हेतु पूछता है!
-  5. **पार्ट-2 कंसल्टेंट रेफ़रेंस शीट व `3,295` HD क्रॉप्स लाइब्रेरी का संरक्षण:**
-     - पूर्व की सभी `35` मानकीकृत रेफ़रेंस शीट टेम्पलेट्स (`41` शीट्स, `sheet_templates_lib/`) और `reference_hd_crops/` (`3,295` पिक्सल-सत्यापित HD इमेजेज़) हमेशा **पार्ट-2 कंसल्टेंट रेफ़रेंस लाइब्रेरी** के रूप में सुरक्षित व उपलब्ध रहेंगी (विशेष रेफ़रेंस-मैचिंग शीट्स या नए कॉम्पोनेंट SOP रिसर्च हेतु)।
+## 0A. `v4.0` प्राथमिक आर्किटेक्चर — 3D-First Open-Source Component BIM → Universal 2D Views (`K-306 / K-307 / K-308`)
+- **मूल सत्य (क्यों 3D-First Component BIM सर्वश्रेष्ठ है):**
+  - 2D में हर व्यू को अलग-अलग कोड करने पर स्पैन, स्क्यू, टेपर या कर्टेलमेंट बदलते ही व्यू आपस में mismatch हो जाते हैं या सरिये कंक्रीट से बाहर निकल आते हैं।
+  - **`bridge-gfc-suite v4.0` का अटल नियम:** हर ब्रिज कॉम्पोनेंट का मानक टेम्पलेट **100% ओपन-सोर्स `OpenCASCADE` (`OCP`/`build123d`) 3D B-Rep Concrete Solid + `Shapely` Host-Face Cover-Cage 3D Rebar (`core_3d/rebar_engine_3d.py`)** में बनता है, और उसी एकल 3D सत्य से **`core_3d/view_extractor_2d.py`** कोई भी 2D व्यू (`Elevation`, `Plan`, `Cross-Section`, `Z-Cut Top/Bot Mat Plan`, `Enlarged Detail`, `Skew Section`) गणितीय रूप से काटकर निकालता है!
+- **अटल 6-सूत्री `v4.0` अनुशासन (NEVER BREAK!):**
+  1. **Host-Face Cover-Cage & 0-Clash 3D QA (`K-306`):** कभी Hardcoded `(X,Y,Z)` से सरिये न बनाएँ। कंक्रीट के असली पॉलीगॉन को `Shapely` से `Clear Cover` अंदर ऑफ़सेट करें, लेयर प्रायोरिटी से नेस्ट करें, और `cKDTree` 3D वेरिफ़ायर से **`protrusions_3d == 0` और `clashes_3d == 0`** पास करना अनिवार्य है।
+  2. **Pure `1:1 mm` ModelSpace 2D Views Default (`K-307` Point 1):** डिफ़ॉल्ट आउटपुट बिना शीट बॉर्डर के साफ़-सुथरे `1:1 mm` AutoCAD ModelSpace Views (`.DXF` + `.LSP` + `300 DPI _WHITE.pdf/.png`) हैं ताकि AutoCAD में सीधे किसी भी ड्राइंग में पेस्ट/XREF हो सकें; A1 Consultant Sheet केवल `--pack-sheet` माँगने पर पैक होगी।
+  3. **Universal Explicit Cut-Plane Law (`K-307` Point 2 — "एक बताए गए प्लेन से काटना है"):** हर 2D व्यू (`Sec A-A`, `Sec B-B`, `Girder Elev`, `Deck Top-Mat Plan`, `Deck Bot-Mat Plan`, `Pile Cap Plan`, `Skew Cut`) एक स्पष्ट परिभाषित **3D Cut Plane + Look Direction + Cut Depth** (`CutPlaneSpec`, व कैम्बर्ड डेक के लिए `z_surface_fn`) से कटेगा।
+  4. **Strict Component Ownership & 100% Clean Removability (`K-307` Point 3):** हर 3D सॉलिड, 3D रीबार और हर 2D एंटिटी अपने `component_id` से ओन्ड होगी — AutoCAD में **दोनों** व्यवस्थाएँ अनिवार्य हैं: **(a) Component-Prefixed Layers (`<COMP>__CONC_CUT`, `<COMP>__REBAR_MAIN`, `<COMP>__ANNO`, `<COMP>__DIM`)** तथा **(b) Named AutoCAD Block (`<VIEW_ID>__<COMP>`)**। किसी भी कॉम्पोनेंट को हटाने पर **शून्य अनाथ लाइन (`leaked == []`)** बचनी चाहिए।
+  5. **3-Tier Structural Rebar View-Visibility Intelligence (`K-308` — `REBAR_VIEW_VISIBILITY_MATRIX.md` & `core_3d/rebar_visibility_rules.py`):**
+     - **Tier 1 (`PRIMARY_OWNED`):** उस व्यू का मुख्य कॉम्पोनेंट — बोल्ड लाइनवेट, पूर्ण Law-3 / SP:34 प्रोजेक्शन, गोलाकार BBS बबल (`○`), और BBS में शामिल।
+     - **Tier 2 (`INTERFACE_ANCHORAGE`):** केवल जॉइंट/जंक्शन डिटेल में अंदर आने वाले डाउल/स्टार्टर — हल्के ग्रे डैश्ड (`REBAR_REF`) + प्लेन `"REF."` टेक्स्ट नोट (कभी गोलाकार BBS बबल नहीं और कभी BBS में डबल-काउंट नहीं!)।
+     - **Tier 3 (`SUPPRESSED_OTHER_SCOPE`):** दूसरे कॉम्पोनेंट या विपरीत स्लैब फेस के सरिये 100% छिपे (`0` भीड़!), केवल उनकी कंक्रीट आउटलाइन सपोर्ट संदर्भ के लिए दिखे।
+  6. **Fallback & Missing-Component Stop-and-Ask Discipline (`K-304 / K-305`):**
+     - जो कॉम्पोनेंट्स `components_3d/` में बन चुके हैं (वर्तमान में `3D-CMP-01`: T-Beam + Cambered Deck + Diaphragms + NJ Barrier), उनके लिए **हमेशा `v4.0` 3D-First इंजन** ही चलेगा।
+     - जिन कॉम्पोनेंट्स का 3D बिल्डर अभी बनना शेष है (`3D-CMP-02..08`), उनके लिए `v3.0` (`draftsman_components/CMP-01..11`) सुरक्षित फ़ॉलबैक है; और अनबिल्ट एग्ज़ॉटिक कॉम्पोनेंट्स (`CMP-12..15`: Well Caisson, PSC Box, Truss/Arch, Cable-Stayed) पर **`STOP & ASK`** गेट अनिवार्य है — कभी कच्ची जेनेरिक ड्रॉइंग न बनाएँ!
 
 ---
 
-## 1. हैंडओवर मिलते ही सबसे पहले 5 अनिवार्य निर्णय (Handover-First Decision Intelligence — `K-283`)
-1. **कॉम्पोनेंट व स्टॉप-एंड-आस्क जाँच (`draftsman_orchestrator.py --check-only`):** `bridge_type`, `spans_m`, `foundation_type`, `pier_style` जाँचकर तय करो कि कौन-से सक्रिय कॉम्पोनेंट्स (`CMP-01..11`) चाहिए या क्या कोई अनबिल्ट कॉम्पोनेंट (`CMP-12..15`) है।
-2. **स्टील एरिया व कंडीशनल बार निर्णय (`rebar_area_engine.py`):** `Ast_req / Asv/s_req` से सटीक बार संख्या, डाया, लेयर्स, कर्टेलमेंट (`B1A` ON/OFF), साइड-फ़ेस स्किन (`B3` केवल `d_web > 750mm`), और वैकल्पिक तत्व (`stone_pitching`, `lifting_lugs`, `crash_barrier`, `return_walls`, `stoppers`, `jacking_mesh`, `field_splices`) तय करो।
-3. **ऑटो-स्केल व मल्टी-स्केल `DIMLFAC` निर्णय:** हर व्यू को उसके वास्तविक स्पैन/आयाम के अनुसार मानक IRC स्केल (`1:10 .. 1:300`) में `1:1 mm` Modelspace पर सेट करो ताकि लाइव `<>` `DIMENSION` हमेशा असली माप दिखाए।
-4. **असली कंक्रीट / स्टील शेप निर्णय:** `2.5%` कैम्बर डेक, इनवर्ड-नॉर्मल M40 NJ क्रैश बैरियर, टेपर्ड पियर कैप, स्टेडियम कटवाटर, `300×300` एबटमेंट कॉर्बेल, `45°` बॉक्स हंच, इनवर्ड `90°` पाइल हुक्स और पैराबोलिक PT केबल्स — कभी फ़्लैट/रेक्टैंगल शॉर्टकट नहीं!
-5. **100% सिंगल-सोर्स डेटा मैपिंग:** टाइटलब्लॉक, Compliance Table, Vector BBS, Design Report और BOQ सभी एक ही `spec` डिक्शनरी और सक्रिय ड्रॉइंग मार्क्स से ड्राइव हों।
+## 1. 3D-to-2D रूपांतरण के 8 अटल नियम (`3D_TO_2D_CONVERSION_RULEBOOK.md`)
+1. **Law 1 (`ViewSpec` Cut-Depth):** कभी अनक्लिप्ड 3D मॉडल प्रोजेक्ट न करें।
+2. **Law 2 (`OpenCASCADE` 3-Class Concrete Edges):** `BRepAlgoAPI_Section` (`CONC_CUT`), `HLRBRep_Algo` (`CONC_EDGE`, `CONC_HIDDEN`), स्मूद सीम `Rg1LineVCompound` ड्रॉप, और 100% नेटिव `LWPOLYLINE` (`0` loose `LINE`s)।
+3. **Law 3 (4-Case Mathematical Rebar Projection — `ISO 3766 + SP:34 + K-280/K-300`):**
+   - **Case A (`|b·n| >= 0.70`):** क्रॉस-सेक्शनल डॉट्स — **ALL DOTS 100% FULLY VISIBLE & TANGENTIAL (`K-300B`)**! कभी रेंज-एरो शॉर्टकट नहीं!
+   - **Case B (`|b·n| < 0.30` व `|a·n| < 0.30`):** **SP:34 Two-Line Rule (`K-300A`)** — केवल `1` Representative Bar (Thick) + Thin Range Arrow with Perpendicular Limit Ticks **`|<———●———>|`** + Crossing Dot `●` + बाहर Callout!
+   - **Case C (`|b·n| < 0.30` व `|a·n| >= 0.70`):** केवल `1` Superimposed Thick `LWPOLYLINE` + Single Callout (NO range arrow)!
+   - **Case D (`is_curtailed`):** कर्टेल्ड सिरों पर `45°` स्लैश टिक (`G1A`)!
+4. **Law 4 (Monochrome White-Plot Lineweight Hierarchy):** `$LWDISPLAY = 0`, `0` `ACI 2` (पीला वर्जित), Rebar Views में `REBAR_MAIN (0.35)` > `REBAR_STIR/SEC (0.30)` > `CONC_CUT (0.20)` व **ZERO Concrete Hatching (`K-300`)**; GA Views में `CONC_CUT (0.40)` + `HATCH ON`।
+5. **Law 5 (4-Zone Zero-Crossing Corridors + 2D Text-Collision Gate):** Zone 0 कंक्रीट के अंदर 0 टेक्स्ट; Zone 1 कॉलआउट्स (1D पैकर + Nearest-Anchor); Zone 2 लाइव `<>` `1:1 mm` `DIMENSION` चेन्स (वर्टिकल टेक्स्ट `90°` ISO रोटेटेड); Zone 3 टाइटल व कट लाइन्स — और ऑटोमेटेड **`2D text_collisions == 0`** गेट!
+6. **Law 6 (Symbol Discipline & 3-Way Parity):** गोलाकार बबल (`○`) केवल शेड्यूल्ड BBS मार्क्स के लिए; `3D Model ↔ 2D Callouts ↔ IS:2502 BBS ↔ 3D BOQ` 100% पैरिटी।
+7. **Law 7 (2-Level `IRC:112` `0 DEFICIT` Steel Area Check + No Skipped Bars — `K-309`):**
+   - **Level-1 (Design App):** FEA + IRC:112 से हर ज़ोन का `Ast_req / Asv/s_req` व Concrete Section `DC <= 1.0` PASS सुनिश्चित हो।
+   - **Level-2 (3D Rebar Skill):** 3D में वास्तव में लगे सरियों से स्वतंत्र **`Ast_prov >= Ast_req` व `Asv/s_prov >= Asv/s_req` (`0 DEFICIT`)** जाँचा जाए, और क्लैश से बचने के लिए कोई भी बार कभी स्किप होकर खाली गैप न छोड़े — केवल `15–25 mm` बगल में खिसके।
+8. **Law 8 (HD Consultant Reference-Grounded 3D Bar Arrangement — `K-309`):** हर 3D कॉम्पोनेंट (`3D-CMP-01..07`) का वास्तविक बार अरेंजमेंट (बार शेप, हुक्स, एंड-ब्लॉक U/L/स्पाइरल, पियर-कैप कैंटीलीवर बार्स, एबटमेंट डर्ट-वॉल L-बार्स, पाइल-कैप ग्रिड व डाउल ऐंकरेज) हमेशा `reference_crops/` की **3,295 HD कंसल्टेंट रेफ़रेंस इमेजेज़ (41 शीट्स)** से क्रॉस-वेरिफ़ाई करके ही लॉक किया जाएगा — कभी अनुमानित टेक्स्टबुक अरेंजमेंट नहीं!
+9. **Law 9 (Mandatory 4-Gate QA + Vision Audit):** `3D QA` + `2D DXF/LSP QA` + `2D Text-Collision QA` + `300–350 DPI _WHITE.png` विज़न ऑडिट (`read_file`) के बिना कोई डिलीवरी नहीं!
 
 ---
 
-## 2. रीबार अरेंजमेंट Arrow-Line ड्राफ्टिंग के 7 अटल नियम + क्रॉस-सेक्शनल डॉट्स का पूर्ण प्रदर्शन (`SP:34 / IS:2502 / K-280 / K-282 / K-300`)
-1. **दो-लाइन पद्धति — केवल जब बार LINE के रूप में दिखे (`1 Representative Bar (Thick) + Distribution Path Thin Arrow Line |<———●———>|`):** Elevation / Plan व्यू में जहाँ सरिये मोटी रेखा के रूप में दिखते हैं, हर बार सेट को केवल **1 प्रतिनिधि सरिये** (शुद्ध सिंगल `LWPOLYLINE`) और **पतली रेंज एरो लाइन** से दिखाएँ।
-2. **क्रॉस-सेक्शनल डॉट्स अपवाद — ALL DOTS FULLY VISIBLE (`K-300B` — NEVER VIOLATE!):** यह दो-लाइन/रेंज-एरो शॉर्टकट **तब बिल्कुल उपयोग नहीं होता जब बार उस व्यू में क्रॉस-सेक्शनल डॉट (`•`) के रूप में दिखाया जाता है**। ऐसे व्यू में **सभी डॉट्स पूरे वेरिएबल-लिंक्ड स्पैन पर 100% पूर्ण रूप से दृश्यमान (ALL dots fully visible)**, सटीक स्पेसिंग पर और लंबवत/समानांतर बार लाइन से **सटीक Tangential** बनाए जाएँगे!
-3. **हर Arrow के बाद अंत में Perpendicular Limit Line अनिवार्य (`|`):** रेंज पाथ के दोनों सिरों पर तीर के ठीक बाहर छोटी लंबवत सीमा रेखा (`|`) अनिवार्य है।
-4. **कंक्रीट के भीतर सटीक क्रॉसिंग पर Dot Circle (`●` / `◎`) + बाहर Callout Label + जम्प-आर्क (`⌢`):** रेंज लाइन कंक्रीट के भीतर प्रतिनिधि बार को काटे, क्रॉसिंग पर `●`/`◎` हो, और पतले arrowhead वाले लीडर से टेक्स्ट कंक्रीट के बाहर साफ़ जगह पर रहे।
-5. **जब Distribution Path शीट के Normal (लंबवत / पेज के अंदर-बाहर) हो:** तब रेंज एरो लाइन नहीं बनाई जाती — केवल एक सिंगल लेबल से दिखाया जाता है।
-6. **समान शेप/कर्टेल्ड बार की पहचान — छोटा `135°` End Bend / `45°` Slash Tick:** दो एक जैसी शेप वाले बार में अंतर स्पष्ट करने के लिए सिरे पर छोटा `135°` बेंड दिखाएँ।
-7. **Rebar Views में Zero Concrete Hatching + Single Clean Polyline + 100% Variable-Linked 4-Part Definition:** रीबार व्यूज़ में कंक्रीट हैचिंग **बिल्कुल न करें** (हैचिंग केवल बिना-रीबार वाले Dimension/GA सेक्शन्स में); हर बार व हर `135°` स्टिरप एकल स्मूद `LWPOLYLINE` हो (`P-GLB-02`); और हर बार की (1) शेप व बेंड, (2) कवर/पोजीशन, (3) रेंज स्पेसिंग और (4) स्ट्रक्चरल फ़ंक्शन 100% लाइव वेरिएबल्स से जुड़े हों।
-
----
-
-## 3. शून्य कंक्रीट-बाहर-बार एवं शून्य लूज़-लाइन अटल नियम (`K-280 / K-281 / K-292`)
-- **ZERO Bar-Outside-Concrete:** एक भी सरिया, बाहरी पाइल हुक (`PL1` हमेशा `90°` इनवर्ड मुड़ें!), NJ क्रैश बैरियर लूप (ट्रू इनवर्ड-नॉर्मल!), या सर्पेन्टाइन हेयरपिन आर्क (`R = pitch/2`) कंक्रीट बाउंड्री के बाहर नहीं निकलना चाहिए।
-- **ZERO Loose-Line Fakes:** DXF व AutoLISP दोनों में हर शेप/बार/ग्रिड केवल **`LWPOLYLINE`**, हर माप केवल नेटिव **`DIMENSION`** (`_.DIMLINEAR` + लाइव `<>`), और हर लेबल केवल नेटिव **`LEADER`** (`_.LEADER`) से बने।
-
----
-
-## 4. मोनोक्रोम कंसल्टेंट व्हाइट-प्लॉट, सिंबल अनुशासन एवं 100% द्वि-दिशात्मक पैरिटी (`K-285 / K-293`)
-- **Authentic Monochrome Jet-Black White-Plot Hierarchy:** सफ़ेद शीट पर सभी रेखाएँ जेट-ब्लैक लाइनवेट पदानुक्रम में क्रिस्प छपें; पीला `ACI 2` या हल्के नियॉन रंग पूर्णतः वर्जित, `$LWDISPLAY = 0` अनिवार्य।
-- **सिंबल अनुशासन:** गोलाकार मार्क बबल (`○`) **केवल शेड्यूल्ड आइटम्स (BBS / स्टील पीस मार्क्स)** के लिए! GAD और नॉन-शेड्यूल्ड फ़ीचर्स पर केवल प्लेन लीडर्स और ओवल ग्रिड बबल्स (`A1`, `P1`, `A2`)।
-- **100% Bidirectional Parity:** `View Callouts ↔ Sheet Schedule ↔ Design Report ↔ BOQ` में शून्य अनाथ या छूटा हुआ मार्क (निष्क्रिय/स्किप्ड कॉम्पोनेंट्स का BBS में भी कोई रो न हो!)।
-
----
-
-## 5. अनिवार्य `350 DPI` विज़ुअल ऑडिट, सर्जिकल HD क्रॉप एवं ऑटो-प्रिकॉशन नियम (`K-286 / K-288 / K-290 / K-294`)
-- **Mandatory Visual Inspection Gate:** हर नई/संशोधित शीट को रेंडर कर अपनी आँखों (Vision) से जाँचना अनिवार्य है (और जटिल जंक्शन्स पर `scripts/hd_view_8x_subcrop_auditor.py` / `scripts/surgical_hd_crop.py` से `350–600 DPI` ज़ूम क्रॉप देख कर `0` ओवरलैप सुनिश्चित करना)।
-- **Auto-Precaution Logging (`K-290`):** किसी भी ऑडिट या AutoCAD निरीक्षण में मिली नई सावधानी (जैसे `P-GLB-02` Single-Polyline `135°` Stirrup) को तुरंत `precautions/*.md` में दर्ज कर `doforyouweb@gmail.com` Web Google Drive (`Bridge_GFC_Suite_Complete_Skill_v3.0`, ZERO `.zip` files — `K-301`) पर सिंक करना अनिवार्य है।
+## 2. सहयोग एवं निरंतर सुधार संस्कृति (`K-290 / K-307`)
+- **बेझिझक प्रश्न पूछें:** किसी भी नए इंजीनियरिंग या आर्किटेक्चर निर्णय पर कपिल सर से खुलकर पूछकर सर्वोत्तम नई सोच बनाएँ।
+- **Auto-Precaution Logging & GitHub Sync (`K-309`):** हर ऑडिट से मिली नई सावधानी को `precautions/*.md` में जोड़ें और सत्यापित अपग्रेड्स को `https://github.com/aryanmoonddigitalstore/bridge-gfc-suite` (Public) व `doforyouweb@gmail.com` Web Drive (`ZERO .zip files`) पर सिंक करें।

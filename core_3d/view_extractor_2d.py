@@ -454,10 +454,13 @@ def _classify_and_extract_rebars(
                 })
                 ov_r = spec.sp34_range_overrides.get(mark, {})
                 frac = float(ov_r.get("bar_frac", 0.50))
-                u_vals_r = [p[0] for p in pts_2d]
-                v_vals_r = [p[1] for p in pts_2d]
-                p_cross_u = rep_u if abs(au) >= abs(av) else (min(u_vals_r) + frac * (max(u_vals_r) - min(u_vals_r)))
-                p_cross_v = (min(v_vals_r) + frac * (max(v_vals_r) - min(v_vals_r))) if abs(au) >= abs(av) else rep_v
+                # Exact centerline interpolation along rep bar (0.00 mm precision for BOTH square and skewed bars!)
+                bar_ln = ShpLine(pts_2d)
+                if bar_ln.length > 1e-3:
+                    cp = bar_ln.interpolate(frac, normalized=True)
+                    p_cross_u, p_cross_v = float(cp.x), float(cp.y)
+                else:
+                    p_cross_u, p_cross_v = rep_u, rep_v
 
                 a0, a1, a_rep = z_items[0][0], z_items[-1][0], z_items[rep_idx][0]
                 p_start = (p_cross_u + (a0 - a_rep) * au, p_cross_v + (a0 - a_rep) * av)
@@ -530,6 +533,120 @@ def _pack_1d_positions(vals: list[float], min_gap: float) -> list[float]:
     for (orig_i, _), pv in zip(indexed, placed):
         out[orig_i] = pv
     return out
+
+
+def _pack_1d_intervals(
+    anchors: list[float],
+    left_extents: list[float],
+    right_extents: list[float],
+    pad: float,
+) -> list[float]:
+    """Width-aware 1D interval collision packer for TOP/BOTTOM callouts with arbitrary label lengths!"""
+    n = len(anchors)
+    if n <= 1:
+        return list(anchors)
+    indexed = sorted(range(n), key=lambda i: anchors[i])
+    placed = [anchors[i] for i in indexed]
+    for k in range(1, n):
+        i_prev, i_curr = indexed[k - 1], indexed[k]
+        req_sep = right_extents[i_prev] + left_extents[i_curr] + pad
+        if placed[k] - placed[k - 1] < req_sep:
+            placed[k] = placed[k - 1] + req_sep
+    orig_mean = sum(anchors) / n
+    new_mean = sum(placed) / n
+    shift = orig_mean - new_mean
+    out = [0.0] * n
+    for idx_orig, pv in zip(indexed, placed):
+        out[idx_orig] = pv + shift
+    return out
+
+
+def auto_choose_scale(span_mm: float, target_paper_mm: float = 340.0) -> float:
+    """Chooses the tightest standard Indian bridge drawing scale so `span_mm` fits `target_paper_mm` cleanly."""
+    std_scales = (5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 75.0, 100.0, 125.0, 150.0, 200.0)
+    raw = max(5.0, float(span_mm) / max(50.0, float(target_paper_mm)))
+    for s in std_scales:
+        if s >= raw - 1e-6:
+            return s
+    return std_scales[-1]
+
+
+def _text_bbox_2d(
+    tx: float, ty: float, txt: str, h_mod: float, ha: str, va: str, rot_deg: float
+) -> tuple[float, float, float, float]:
+    """Axis-aligned 2D bounding box `(x0, y0, x1, y1)` in model mm for a rendered text item."""
+    tw = max(h_mod * 0.85, len(txt) * h_mod * 0.58)
+    th = h_mod * 0.95
+    if abs(rot_deg) > 45.0:
+        # Rotated 90 deg CCW around anchor (`rotation_mode="anchor"`):
+        # local +x -> global +y (up), local +y -> global -x (left)
+        if ha == "left":
+            y0, y1 = ty, ty + tw
+        elif ha == "right":
+            y0, y1 = ty - tw, ty
+        else:
+            y0, y1 = ty - 0.5 * tw, ty + 0.5 * tw
+        if va == "bottom":
+            x0, x1 = tx - th, tx
+        elif va == "top":
+            x0, x1 = tx, tx + th
+        else:
+            x0, x1 = tx - 0.5 * th, tx + 0.5 * th
+        return (x0, y0, x1, y1)
+    if ha == "left":
+        x0, x1 = tx, tx + tw
+    elif ha == "right":
+        x0, x1 = tx - tw, tx
+    else:
+        x0, x1 = tx - 0.5 * tw, tx + 0.5 * tw
+    if va == "bottom":
+        y0, y1 = ty, ty + th
+    elif va == "top":
+        y0, y1 = ty - th, ty
+    else:
+        y0, y1 = ty - 0.5 * th, ty + 0.5 * th
+    return (x0, y0, x1, y1)
+
+
+def _audit_2d_text_collisions(
+    render_texts: list[tuple[float, float, str, float, str, str, float]],
+    render_circles: list[tuple[float, float, float, str]],
+    tol_mm: float = 2.0,
+) -> list[dict[str, Any]]:
+    """Automated 2D Text-to-Text & Bubble-to-Text Bounding-Box Collision Gate (v4.0)."""
+    boxes = [_text_bbox_2d(*t) for t in render_texts]
+    collisions: list[dict[str, Any]] = []
+    n = len(boxes)
+    for i in range(n):
+        ax0, ay0, ax1, ay1 = boxes[i]
+        for j in range(i + 1, n):
+            bx0, by0, bx1, by1 = boxes[j]
+            ox = min(ax1, bx1) - max(ax0, bx0)
+            oy = min(ay1, by1) - max(ay0, by0)
+            if ox > tol_mm and oy > tol_mm:
+                collisions.append({
+                    "type": "text_text",
+                    "a": render_texts[i][2],
+                    "b": render_texts[j][2],
+                    "overlap_mm": (round(ox, 1), round(oy, 1)),
+                })
+    for cx, cy, r, _ in render_circles:
+        bx0, by0, bx1, by1 = cx - r, cy - r, cx + r, cy + r
+        for i, (tx, ty, txt, _h, _ha, _va, _rot) in enumerate(render_texts):
+            # Ignore the mark label intentionally centered inside this exact bubble!
+            if math.hypot(tx - cx, ty - cy) <= r * 0.55:
+                continue
+            ax0, ay0, ax1, ay1 = boxes[i]
+            ox = min(ax1, bx1) - max(ax0, bx0)
+            oy = min(ay1, by1) - max(ay0, by0)
+            if ox > tol_mm and oy > tol_mm:
+                collisions.append({
+                    "type": "bubble_text",
+                    "bubble_center": (round(cx, 1), round(cy, 1)),
+                    "text": txt,
+                    "overlap_mm": (round(ox, 1), round(oy, 1)),
+                })
+    return collisions
 
 
 # -----------------------------------------------------------------------------
@@ -650,8 +767,6 @@ def extract_2d_view(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = stem or spec.view_id
-    sc = float(spec.scale)
-    p2m = lambda mm_paper: mm_paper * sc   # paper mm -> 1:1 mm model units!
     is_ga = spec.view_type.startswith("GA_")
 
     # Step 1: Filter 3D model strictly by component ownership (K-307)
@@ -679,7 +794,7 @@ def extract_2d_view(
     # Collect all active component IDs in this view
     active_comps = sorted(set(conc_by_comp.keys()) | set(reb_by_comp.keys()))
 
-    # Compute exact 2D concrete/rebar bounding box for 4-Zone Annotation Corridors (Law 5!)
+    # Compute exact 2D concrete/rebar bounding box for Auto-Scale & 4-Zone Annotation Corridors (Law 5!)
     all_u: list[float] = []
     all_v: list[float] = []
     for cdata in conc_by_comp.values():
@@ -700,6 +815,9 @@ def extract_2d_view(
         raise ValueError(f"View {spec.view_id} produced empty geometry — check CutPlaneSpec!")
     u_min, u_max = min(all_u), max(all_u)
     v_min, v_max = min(all_v), max(all_v)
+
+    sc = float(spec.scale) if float(spec.scale) > 0.0 else auto_choose_scale(max(u_max - u_min, v_max - v_min))
+    p2m = lambda mm_paper: mm_paper * sc   # paper mm -> 1:1 mm model units!
 
     # Step 4: Initialize Native AutoCAD R2018 1:1 mm ModelSpace DXF
     doc = ezdxf.new("R2018", setup=True)
@@ -771,32 +889,74 @@ def extract_2d_view(
         edge_buckets[edge].append(co)
 
     # Pack 1D coordinates along each edge with guaranteed zero-collision spacing + NEAREST-ANCHOR SNAP!
-    z1_off = p2m(10.0)
-    min_pitch_h = p2m(46.0)   # Generous horizontal label pitch on the same tier
+    z1_off = p2m(11.5 if spec.show_section_cut_lines else 10.0)
     min_pitch_v = p2m(8.8)    # Vertical stacked label row pitch
+    r_bub_plan = p2m(2.5)
+    h_desc_plan = p2m(1.90)
+    du_span = max(1.0, u_max - u_min)
+    dv_span = max(1.0, v_max - v_min)
+
+    def _resolve_u(c: dict[str, Any], default_u: float) -> float:
+        ov = c["_ov"]
+        if "elbow_u" in ov:
+            return float(ov["elbow_u"])
+        if "elbow_u_frac" in ov:
+            return u_min + float(ov["elbow_u_frac"]) * du_span
+        if "elbow_u_offset_paper" in ov:
+            off_p = float(ov["elbow_u_offset_paper"])
+            return (u_max + p2m(off_p)) if off_p >= 0.0 else (u_min + p2m(off_p))
+        return default_u
+
+    def _resolve_v(c: dict[str, Any], default_v: float) -> float:
+        ov = c["_ov"]
+        if "elbow_v" in ov:
+            return float(ov["elbow_v"])
+        if "elbow_v_frac" in ov:
+            return v_min + float(ov["elbow_v_frac"]) * dv_span
+        if "elbow_v_offset_paper" in ov:
+            off_p = float(ov["elbow_v_offset_paper"])
+            return (v_max + p2m(off_p)) if off_p >= 0.0 else (v_min + p2m(off_p))
+        return default_v
+
     for edge, lst in edge_buckets.items():
         if not lst:
             continue
         if edge in ("TOP", "BOTTOM"):
-            # Pack separately per tier so tier-0 and tier-1 never unnecessarily push each other!
             by_tier: dict[int, list[dict[str, Any]]] = {}
             for c in lst:
                 by_tier.setdefault(int(c["_ov"].get("tier", 0)), []).append(c)
             base_v = (v_max + z1_off) if edge == "TOP" else (v_min - z1_off)
             sign = +1.0 if edge == "TOP" else -1.0
             for tier, t_lst in by_tier.items():
-                raw_us = [float(c["_ov"].get("elbow_u", c["u"])) for c in t_lst]
-                packed_us = _pack_1d_positions(raw_us, min_pitch_h)
-                for c, pu in zip(t_lst, packed_us):
+                raw_us: list[float] = []
+                l_exts: list[float] = []
+                r_exts: list[float] = []
+                sides: list[str] = []
+                for c in t_lst:
+                    side = str(c["_ov"].get("side", "right"))
+                    sides.append(side)
+                    raw_us.append(_resolve_u(c, c["u"]))
+                    if c.get("is_interface_ref"):
+                        w_tot = p2m(5.0) + max(h_desc_plan, len(c["desc"]) * h_desc_plan * 0.56)
+                    else:
+                        w_tot = p2m(4.0) + 2.0 * r_bub_plan + p2m(1.5) + max(h_desc_plan, len(c["desc"]) * h_desc_plan * 0.62)
+                    if side == "right":
+                        l_exts.append(p2m(1.5))
+                        r_exts.append(w_tot)
+                    else:
+                        l_exts.append(w_tot)
+                        r_exts.append(p2m(1.5))
+                packed_us = _pack_1d_intervals(raw_us, l_exts, r_exts, pad=p2m(3.5))
+                for c, pu, side in zip(t_lst, packed_us, sides):
                     c["_eu"] = pu
-                    c["_ev"] = float(c["_ov"].get("elbow_v", base_v + sign * tier * p2m(8.5)))
-                    c["_side"] = str(c["_ov"].get("side", "right"))
+                    c["_ev"] = _resolve_v(c, base_v + sign * tier * p2m(8.5))
+                    c["_side"] = side
         else:
-            raw_vs = [float(c["_ov"].get("elbow_v", c["v"])) for c in lst]
+            raw_vs = [_resolve_v(c, c["v"]) for c in lst]
             packed_vs = _pack_1d_positions(raw_vs, min_pitch_v)
             base_u = (u_max + z1_off) if edge == "RIGHT" else (u_min - z1_off)
             for c, pv in zip(lst, packed_vs):
-                c["_eu"] = float(c["_ov"].get("elbow_u", base_u))
+                c["_eu"] = _resolve_u(c, base_u)
                 c["_ev"] = pv
                 c["_side"] = "right" if edge == "RIGHT" else "left"
 
@@ -997,21 +1157,21 @@ def extract_2d_view(
         render_tris.append(([(x_dim, y1), (x_dim - hw_d, y1 + al_d), (x_dim + hw_d, y1 + al_d)], "DIM"))
         render_tris.append(([(x_dim, y2), (x_dim - hw_d, y2 - al_d), (x_dim + hw_d, y2 - al_d)], "DIM"))
         val_lbl = f"{int(round(abs(y2 - y1)))}{suf}"
-        # ISO standard vertical dimension text rotated 90 deg CCW along the dimension line (ZERO parallel chain clash!)
-        render_texts.append((x_dim - p2m(1.4), 0.5 * (y1 + y2), val_lbl, p2m(2.2), "right", "center", 90.0))
+        # ISO standard vertical dimension text rotated 90 deg CCW, centered along dim line and offset left (ZERO parallel chain clash!)
+        render_texts.append((x_dim - p2m(1.2), 0.5 * (y1 + y2), val_lbl, p2m(2.2), "center", "bottom", 90.0))
         lsp_lines.append(f'  (setvar "CLAYER" "{d_lay}") (command "_.DIMLINEAR" "{x_ext:.1f},{y1:.1f}" "{x_ext:.1f},{y2:.1f}" "{x_dim:.1f},{0.5*(y1+y2):.1f}")')
 
     # Optional Section Cut Lines (`A-A`, `B-B`) on Elevation/Plan views
     for sc_ln in spec.show_section_cut_lines:
         cu = float(sc_ln["u"])
         lbl = str(sc_ln["label"])
-        c_pts = [(cu, v_min - p2m(6.0)), (cu, v_max + p2m(6.0))]
+        c_pts = [(cu, v_min - p2m(4.2)), (cu, v_max + p2m(4.2))]
         _add_lwpoly(msp, c_pts, "VIEW__CENTER")
         render_lines.append((c_pts, "CENTER"))
-        for zv in (v_max + p2m(7.8), v_min - p2m(7.8)):
-            t_sc = msp.add_text(lbl, dxfattribs={"layer": "VIEW__TITLE", "height": p2m(2.8), "style": "AAKLAN_TXT"})
+        for zv in (v_max + p2m(5.8), v_min - p2m(5.8)):
+            t_sc = msp.add_text(lbl, dxfattribs={"layer": "VIEW__TITLE", "height": p2m(2.6), "style": "AAKLAN_TXT"})
             t_sc.set_placement((cu, zv), align=TextEntityAlignment.MIDDLE_CENTER)
-            render_texts.append((cu, zv, lbl, p2m(2.8), "center", "center", 0.0))
+            render_texts.append((cu, zv, lbl, p2m(2.6), "center", "center", 0.0))
 
     # Zone-3 Clean View Title & Subtitle automatically positioned safely BELOW ALL bottom callouts & dimensions!
     v_lowest = v_min - p2m(10.0)
@@ -1081,15 +1241,27 @@ def extract_2d_view(
         if "__" in blk_def.name and blk_def.name.split("__", 1)[1].upper() in exc_upper:
             leaked_excluded.append(blk_def.name)
 
+    text_cols = _audit_2d_text_collisions(render_texts, render_circles, tol_mm=p2m(0.20))
+
     qa = {
+        "effective_scale": sc,
         "dxf_errors": len(aud.errors),
         "loose_lines": loose_lines,
         "aci2": aci2_count,
         "lwdisplay": int(doc_check.header.get("$LWDISPLAY", 0)),
         "lsp_balanced": (lsp_text.count("(") == lsp_text.count(")")),
+        "text_collisions_count": len(text_cols),
+        "text_collisions_sample": text_cols[:10],
         "component_blocks": [f"{spec.view_id}__{c}" for c in active_comps],
         "leaked_excluded_components": leaked_excluded,
-        "qa_pass": (len(aud.errors) == 0 and loose_lines == 0 and aci2_count == 0 and int(doc_check.header.get("$LWDISPLAY", 0)) == 0 and len(leaked_excluded) == 0),
+        "qa_pass": (
+            len(aud.errors) == 0
+            and loose_lines == 0
+            and aci2_count == 0
+            and int(doc_check.header.get("$LWDISPLAY", 0)) == 0
+            and len(leaked_excluded) == 0
+            and len(text_cols) == 0
+        ),
     }
 
     return {
