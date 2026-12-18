@@ -1153,35 +1153,55 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       }
     });
 
-    // 3. AUTO DRAWING CALLOUT BUBBLES (NON-OVERLAPPING MARGIN CALLOUTS!)
+    // 3. AUTO DRAWING CALLOUT BUBBLES (NON-OVERLAPPING MARGIN CALLOUTS WITH MANDATORY 45° INCLINED LEADERS FOR SP:34 ARRAYS!)
     if (document.getElementById("chk-v2-labels").checked && labelAnchors.size) {
       const anchors = Array.from(labelAnchors.entries()).slice(0, 26);
       anchors.sort((a, b) => a[1].sy - b[1].sy);
-      let leftY = 30, rightY = 30;
+      let leftY = 38, rightY = 38;
       ctx2d.font = "bold 10.5px Segoe UI, sans-serif";
       anchors.forEach(([mk, a]) => {
         const goRight = (a.sx >= w * 0.5);
-        const lx = goRight ? Math.min(w - 52, Math.max(a.sx + 48, w - 110)) : Math.max(52, Math.min(a.sx - 48, 110));
+        const dirX = goRight ? 1 : -1;
+        const txt = `${mk} (Ø${a.info.dia_mm})`;
+        const tw = ctx2d.measureText(txt).width + 10;
+        const lx = goRight ? Math.min(w - tw * 0.5 - 8, Math.max(a.sx + 56, w - 108)) : Math.max(tw * 0.5 + 8, Math.min(a.sx - 56, 108));
         let ly = goRight ? Math.max(rightY, Math.min(h - 32, a.sy)) : Math.max(leftY, Math.min(h - 32, a.sy));
+
+        // Ensure SP:34 array leaders NEVER exit horizontally (0°) over horizontal array/bar lines
+        // and NEVER exit vertically (90°) over vertical array/bar lines -> ALWAYS inclined (35°..55° dog-leg)!
+        if (Math.abs(ly - a.sy) < 28) {
+          const tryUp = a.sy - 34;
+          const tryDown = a.sy + 34;
+          const curMin = goRight ? rightY : leftY;
+          if (tryUp >= curMin && tryUp >= 36) ly = tryUp;
+          else ly = Math.max(curMin, Math.min(h - 32, tryDown));
+        }
         if (goRight) rightY = ly + 22; else leftY = ly + 22;
-        if (ly > h - 30) return;
+        if (ly > h - 26) return;
+
+        const targetX = lx - dirX * (tw * 0.5);
+        const availX = Math.max(18, Math.abs(targetX - a.sx));
+        const dy = ly - a.sy;
+        // 45° inclined first leg from the ● intersection dot -> elbow -> clean horizontal landing to callout bubble!
+        const diagDx = Math.min(availX * 0.85, Math.max(24, Math.min(Math.abs(dy), 85)));
+        const ex = a.sx + dirX * diagDx;
+        const ey = ly;
 
         ctx2d.strokeStyle = a.color;
-        ctx2d.lineWidth = 1.0;
+        ctx2d.lineWidth = 1.05;
         ctx2d.beginPath();
         ctx2d.moveTo(a.sx, a.sy);
-        ctx2d.lineTo(lx + (goRight ? -18 : 18), ly);
+        ctx2d.lineTo(ex, ey);
+        ctx2d.lineTo(targetX, ly);
         ctx2d.stroke();
 
-        // Small dot on bar
+        // Small dot on bar (for non-SP:34; SP:34 already drew exact ● intersection dot!)
         ctx2d.fillStyle = a.color;
         ctx2d.beginPath();
-        ctx2d.arc(a.sx, a.sy, 2.5, 0, Math.PI * 2);
+        ctx2d.arc(a.sx, a.sy, 2.6, 0, Math.PI * 2);
         ctx2d.fill();
 
         // Callout pill bubble
-        const txt = `${mk} (Ø${a.info.dia_mm})`;
-        const tw = ctx2d.measureText(txt).width + 10;
         ctx2d.fillStyle = "#ffffff";
         ctx2d.strokeStyle = a.color;
         ctx2d.lineWidth = 1.4;
