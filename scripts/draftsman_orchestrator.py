@@ -106,6 +106,29 @@ def load_handover_spec(handover_path: Path) -> dict[str, Any]:
     if "span_m" in spec and "spans_m" not in spec:
         n_sp = int(spec.get("n_spans", 1))
         spec["spans_m"] = [float(spec["span_m"])] * max(1, n_sp)
+
+    # Deep search for span_lengths_m / spans_m in nested reports (common in Design Line handovers)
+    if "spans_m" not in spec or not spec["spans_m"]:
+        def _find_spans(obj, depth=0):
+            if depth > 6:
+                return None
+            if isinstance(obj, dict):
+                for key in ("span_lengths_m", "spans_m", "span_lengths"):
+                    if key in obj and isinstance(obj[key], list) and obj[key]:
+                        return [float(x) for x in obj[key]]
+                for v in obj.values():
+                    found = _find_spans(v, depth + 1)
+                    if found:
+                        return found
+            elif isinstance(obj, list):
+                for item in obj[:8]:
+                    found = _find_spans(item, depth + 1)
+                    if found:
+                        return found
+            return None
+        found = _find_spans(data)
+        if found:
+            spec["spans_m"] = found
     return spec
 
 
