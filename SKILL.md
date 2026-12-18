@@ -9,7 +9,7 @@ This skill is a **100% standalone, open-source Indian Bridge Engineering 3D-to-2
 
 Its **Primary Engine (`v4.0` — `core_3d/` + `components_3d/`)** builds each bridge component ONCE as a true `1:1 mm` **OpenCASCADE (`OCP`/`build123d`) 3D B-Rep Concrete Solid + Shapely Host-Face Cover-Cage 3D Rebar Cage** verified to **`0` 3D Protrusions, `0` 3D Bar-to-Bar Clashes, and `0` `IRC:112` Steel Deficit**, and then extracts ANY requested **Pure `1:1 mm` AutoCAD ModelSpace 2D View** (`.DXF` + `.LSP` + `300 DPI _WHITE.pdf/.png`) via an explicit 3D Cut Plane (`K-307`), Component-Owned Layers & Named AutoCAD Blocks (`K-307`), and **3-Tier Structural Rebar View-Visibility Intelligence (`K-308`)**.
 
-For bridge components whose `v4.0` 3D builder is still on the roadmap (`3D-CMP-02..08`), the skill cleanly routes to its verified **`v3.0` Draftsman 2D Fallback (`draftsman_components/CMP-01..11`)** — and strictly halts via the **Stop-and-Ask Gate** for unbuilt exotic types (`CMP-12..15`: Well Caisson, PSC Box, Truss/Arch, Cable-Stayed).
+For exotic bridge types (`CMP-12..15`: Well Caisson, PSC Box, Truss/Arch, Cable-Stayed), the skill strictly halts via the **Stop-and-Ask Gate** (`scripts/draftsman_orchestrator.py --check-only`). All 7 standard Indian highway bridge components (`3D-CMP-01..07`: RCC T-Beam, PSC I-Girder, Steel Composite Plate Girder, Multi-Cell Box Culvert, Pier+Cap, Abutment+Dirt Wall+Corbel+Return Wings, Pile Cap & Open Footing) PLUS the **One-Command App Handover ZIP Pipeline (`scripts/run_v4_from_handover.py`)** and **Layer-3 Consultant A1 GFC & GAD Composer (`core_3d/sheet_composer_a1.py`)** are **100% ACTIVE & 0-CLASH VERIFIED** in `v4.0` (`K-309`)!
 
 > **Strict Bridge-Domain & Hygiene Discipline:** Exclusively for Indian Bridge Engineering (`IRC:5`, `IRC:6-2017`, `IRC:22`, `IRC:24`, `IRC:78-2014`, `IRC:83`, `IRC:112-2020`, `IRC:SP:114`, `IS:2502`, `SP:34`, `ISO 3766`, `ISO 128-3`, `MoRTH 5th Rev.`, `Haryana HSR Ch.27`, `J&K JKSOR 2022-24`). Neutral consultancy branding (`Aaklan Infra Consultancy` or user `--client`/`--consultant`) — zero personal/government office identity, zero secrets, and always run Python with `python -B`.
 
@@ -38,19 +38,21 @@ For bridge components whose `v4.0` 3D builder is still on the roadmap (`3D-CMP-0
 
 ---
 
-## 1A. Primary `v4.0` 3D-First Engine CLI (`core_3d/` + `components_3d/`)
+## 1A. Primary `v4.0` 3D-First Engine CLI (`core_3d/` + `components_3d/` — `3D-CMP-01..07`)
 
 ```bash
-# 1. Run 3D-CMP-01 (RCC T-Beam + Cambered Deck + Diaphragms + NJ Crash Barriers) -> 3D .STEP + 7 Pure 1:1 mm Views + 0-Clash QA:
-python -B "<SKILL_DIR>/components_3d/cmp3d_01_tbeam_slab.py" --out-dir "<OUT_DIR>" --dpi 300
+# 1. ONE-COMMAND Unified App Handover ZIP (v7.x / v8.0) -> Full 3D Bridge + Pure 1:1 mm Views + Unified BBS + A1 GFC & GAD Sheets:
+python -B "<SKILL_DIR>/scripts/run_v4_from_handover.py" "<PATH_TO_Handover.zip>" --out-dir "<OUT_DIR>" --pack-sheet --dpi 240
 
-# 2. Run Custom Random Span / Width / Skew directly via CLI flags:
+# 2. Run 3D-CMP-01 (RCC T-Beam + Cambered Deck + Diaphragms + NJ Crash Barriers) for ANY span / width / skew:
 python -B "<SKILL_DIR>/components_3d/cmp3d_01_tbeam_slab.py" \
   --span 24.0 --width 11500 --carriageway 10500 --girders 4 --skew 20 \
   --out-dir "<OUT_DIR>" --dpi 300
 
-# 3. Run Multi-Span & Skew Stress-Test Suite (12m Square, 18m Square, 24m 20-deg Skew):
-python -B "<SKILL_DIR>/scripts/test_v4_cmp3d_01_stress.py" --out-dir "<OUT_DIR>"
+# 3. Stress-Test Suites (T-Beam Skew, Substructure+Foundation, PSC+Steel Composite+Box Culvert):
+python -B "<SKILL_DIR>/scripts/test_v4_cmp3d_01_stress.py"
+python -B "<SKILL_DIR>/scripts/test_v4_substructure_stress.py"
+python -B "<SKILL_DIR>/scripts/test_v4_superstructure_all_types.py"
 ```
 
 ---

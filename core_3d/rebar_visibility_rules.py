@@ -159,9 +159,16 @@ VIEW_REBAR_POLICIES: dict[str, RebarVisibilityPolicy] = {
     "ABUTMENT_XSEC": RebarVisibilityPolicy(
         view_role="ABUTMENT_XSEC",
         primary_components=frozenset({"ABUTMENT"}),
-        interface_components=frozenset({"FOUNDATION", "APPROACH"}),
-        interface_roles=frozenset({"ftg_starter", "approach_dowel"}),
-        description="Abutment cross-section: Earth/Front face, Dirt Wall & Corbel steel PRIMARY; Footing & Approach starters muted INTERFACE REF.",
+        interface_components=frozenset({"FOUNDATION", "APPROACH", "PEDESTAL"}),
+        interface_roles=frozenset({"ftg_starter", "approach_dowel", "ped_starter"}),
+        description="Abutment cross-section: Earth/Front face, Dirt Wall & Corbel steel PRIMARY; Footing, Pedestal & Approach starters muted INTERFACE REF.",
+    ),
+    "ABUTMENT_CAP_PLAN": RebarVisibilityPolicy(
+        view_role="ABUTMENT_CAP_PLAN",
+        primary_components=frozenset({"ABUTMENT"}),
+        interface_components=frozenset({"PEDESTAL"}),
+        primary_sub_tags=frozenset({"CAP", "DIRT_WALL"}),
+        description="Abutment Cap Plan: Cap bars (C1, C2, C5) & Dirt Wall bars PRIMARY.",
     ),
     "PILE_CAP_BOT_PLAN": RebarVisibilityPolicy(
         view_role="PILE_CAP_BOT_PLAN",
@@ -171,12 +178,20 @@ VIEW_REBAR_POLICIES: dict[str, RebarVisibilityPolicy] = {
         interface_roles=frozenset({"pile_vert"}),
         description="Pile Cap Bottom-Mat Plan (Z-Cut DOWN): Banded Bottom Mats PRIMARY; Pile head bars muted INTERFACE REF; ZERO Top Mat!",
     ),
+    "PILE_CAP_TOP_PLAN": RebarVisibilityPolicy(
+        view_role="PILE_CAP_TOP_PLAN",
+        primary_components=frozenset({"PILE_CAP"}),
+        interface_components=frozenset({"PILES"}),
+        primary_sub_tags=frozenset({"TOP_MAT"}),
+        interface_roles=frozenset({"pile_vert"}),
+        description="Pile Cap Top-Mat Plan (Z-Cut UP): Top Mats PRIMARY; ZERO Bottom Mat!",
+    ),
     "PILE_CAP_XSEC": RebarVisibilityPolicy(
         view_role="PILE_CAP_XSEC",
         primary_components=frozenset({"PILE_CAP"}),
         interface_components=frozenset({"PILES", "PIER_SHAFT"}),
         interface_roles=frozenset({"pile_vert", "shaft_vert"}),
-        description="Pile Cap cross-section: Pile Cap mats & shear links PRIMARY; Inward 90° Pile hooks & Pier starters muted INTERFACE REF.",
+        description="Pile Cap cross-section: Pile Cap mats & side lacing PRIMARY; Inward 90° Pile hooks & Pier starters muted INTERFACE REF.",
     ),
     "PILE_XSEC_AND_ELEV": RebarVisibilityPolicy(
         view_role="PILE_XSEC_AND_ELEV",
@@ -184,6 +199,66 @@ VIEW_REBAR_POLICIES: dict[str, RebarVisibilityPolicy] = {
         interface_components=frozenset({"PILE_CAP"}),
         interface_roles=frozenset({"cap_bot"}),
         description="Bored Pile section & elevation: Pile verticals & helical spiral PRIMARY; Pile Cap bottom mat muted INTERFACE REF.",
+    ),
+    "OPEN_FOOTING_XSEC": RebarVisibilityPolicy(
+        view_role="OPEN_FOOTING_XSEC",
+        primary_components=frozenset({"FOUNDATION"}),
+        interface_components=frozenset({"ABUTMENT", "PIER_SHAFT"}),
+        interface_roles=frozenset({"shaft_vert", "stem_vert"}),
+        description="Tapered Open Footing cross-section: Footing bottom/sloped top mats, side lacing & U-chairs PRIMARY.",
+    ),
+    "OPEN_FOOTING_BOT_PLAN": RebarVisibilityPolicy(
+        view_role="OPEN_FOOTING_BOT_PLAN",
+        primary_components=frozenset({"FOUNDATION"}),
+        interface_components=frozenset(),
+        primary_sub_tags=frozenset({"BOT_MAT"}),
+        description="Open Footing Bottom-Mat Plan (Z-Cut DOWN): Bottom 2-way grid PRIMARY; ZERO Top Mat!",
+    ),
+    # ---- PSC I-GIRDER, COMPOSITE STEEL & MONOLITHIC BOX CULVERT ROLES ----
+    "PSC_MIDSPAN_XSEC": RebarVisibilityPolicy(
+        view_role="PSC_MIDSPAN_XSEC",
+        primary_components=frozenset({"PSC_GIRDER", "PT_TENDON"}),
+        interface_components=frozenset({"DECK"}),
+        interface_roles=frozenset({"deck_bot"}),
+        description="PSC I-Girder Mid-Span Section: Web/Bulb/Flange rebar + PT Ducts PRIMARY; Deck slab muted INTERFACE REF.",
+    ),
+    "PSC_ENDBLOCK_XSEC": RebarVisibilityPolicy(
+        view_role="PSC_ENDBLOCK_XSEC",
+        primary_components=frozenset({"PSC_GIRDER", "PT_TENDON", "END_BLOCK"}),
+        interface_components=frozenset({"DECK"}),
+        interface_roles=frozenset({"deck_bot"}),
+        description="PSC I-Girder End-Block Section: 4L Stirrups + Bursting Spirals/Grid + PT Cones PRIMARY.",
+    ),
+    "PSC_CABLE_ELEV": RebarVisibilityPolicy(
+        view_role="PSC_CABLE_ELEV",
+        primary_components=frozenset({"PT_TENDON", "END_BLOCK", "PSC_GIRDER"}),
+        interface_components=frozenset(),
+        description="PSC I-Girder Parabolic Cable Profile & End-Block Elevation: PT Ducts + Bursting Spirals + Stirrups PRIMARY.",
+    ),
+    "STEEL_COMP_XSEC": RebarVisibilityPolicy(
+        view_role="STEEL_COMP_XSEC",
+        primary_components=frozenset({"DECK", "BARRIER", "SHEAR_STUD", "STEEL_GIRDER"}),
+        interface_components=frozenset(),
+        description="Composite Steel Plate Girder Cross-Section: Welded Steel Plates + K-Bracing + Shear Studs + Cambered RCC Deck PRIMARY.",
+    ),
+    "STEEL_COMP_ELEV": RebarVisibilityPolicy(
+        view_role="STEEL_COMP_ELEV",
+        primary_components=frozenset({"STEEL_GIRDER", "SHEAR_STUD"}),
+        interface_components=frozenset({"DECK"}),
+        interface_roles=frozenset({"deck_bot"}),
+        description="Composite Steel Girder Elevation: Plate Girder + Web Stiffeners + Splice + Shear Studs PRIMARY; Deck muted REF.",
+    ),
+    "BOX_CULVERT_XSEC": RebarVisibilityPolicy(
+        view_role="BOX_CULVERT_XSEC",
+        primary_components=frozenset({"BOX_CULVERT"}),
+        interface_components=frozenset(),
+        description="Monolithic RCC Box Culvert Cross-Section: Outer/Inner Portal Frame Bars + 45° Corner Haunch Diagonals + Distribution Dots PRIMARY.",
+    ),
+    "BOX_CULVERT_LONG": RebarVisibilityPolicy(
+        view_role="BOX_CULVERT_LONG",
+        primary_components=frozenset({"BOX_CULVERT"}),
+        interface_components=frozenset(),
+        description="Monolithic RCC Box Culvert Longitudinal Section: Distribution Bars + Wall/Slab Main Cuts PRIMARY.",
     ),
 }
 
