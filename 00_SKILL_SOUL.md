@@ -1,6 +1,6 @@
 # 00_SKILL_SOUL.md — `bridge-gfc-suite` (`v4.0`) की आत्मा (THE PURE SOUL OF THE SKILL)
 
-> **अनिवार्य प्रथम पठन एवं संदर्भ नियम (MANDATORY WITH EVERY RESPONSE — Kapil Sir, `K-280`, `K-293`, `K-305`, `K-306`, `K-307`, `K-308`, 2026-12-18):**
+> **अनिवार्य प्रथम पठन एवं संदर्भ नियम (MANDATORY WITH EVERY RESPONSE — Kapil Sir, `K-280`, `K-293`, `K-305`, `K-306`, `K-307`, `K-308`, `K-309..K-313`, 2026-12-18):**
 > किसी भी ब्रिज ड्रॉइंग, रिसर्च, ऑडिट या रिपोर्ट पर काम शुरू करने से **पहले सबसे पहले इस आत्मा फ़ाइल (`00_SKILL_SOUL.md`) और अलग मास्टर इंडेक्स फ़ाइल (`01_MASTER_INDEX.md`) को पढ़ना अनिवार्य है**, तथा `bridge-gfc-suite` से जुड़े **हर रिस्पॉन्स के साथ इन दोनों फ़ाइलों का संदर्भ/लिंक भेजना अनिवार्य है**।
 > *(कपिल सर के आदेश `K-293` के अनुसार **Skill Soul** और **Master Index** दो अलग-अलग समर्पित फ़ाइलें हैं — आत्मा में अटल सिद्धांत रहते हैं और मास्टर इंडेक्स में सभी `v4.0` 3D कॉम्पोनेंट्स, `v3.0` फ़ॉलबैक कॉम्पोनेंट्स व रेफ़रेंस लाइब्रेरी की संपूर्ण सूची।)*
 
@@ -8,26 +8,43 @@
 
 ## 00. सर्वोपरि गुणवत्ता मंत्र — हमेशा 100% प्रोफेशनल कंसल्टेंट ड्रॉइंग (`K-284`)
 - **कभी भी जल्दबाज़ी में कच्ची, आधी-खाली या जेनेरिक/स्कीमैटिक ड्रॉइंग नहीं बनानी!**
-- चाहे थोड़ा समय क्यों न लगे, हर ड्रॉइंग को **असली भारतीय NHAI / PWD / IRC कंसल्टेंसी सबमिशन क्वालिटी** (मोनोक्रोम जेट-ब्लैक लाइनवेट हायरार्की, असली `IRC:112` `Ast/Asv` `0 DEFICIT`, `0` 3D Protrusions, `0` 3D Bar-to-Bar Clashes, `1` एकल सतत `LWPOLYLINE` प्रति `135°` स्टिरप (`P-GLB-02`), नेटिव `DIMENSION` + `LEADER`, 100% 3-Way `3D ↔ 2D ↔ BBS` पैरिटी, और विज़न ऑडिट पास) पर ही बनाना और डिलीवर करना है।
+- चाहे थोड़ा समय क्यों न लगे, हर ड्रॉइंग को **असली भारतीय NHAI / PWD / IRC कंसल्टेंसी सबमिशन क्वालिटी** (मोनोक्रोम जेट-ब्लैक लाइनवेट हायरार्की, असली `IRC:112` `Ast/Asv` `0 DEFICIT`, `0` 3D B-Rep Protrusions (`BRepClass3d_SolidClassifier`), `0` 3D Bar-to-Bar Clashes, `1` एकल सतत `LWPOLYLINE` प्रति `135°` स्टिरप (`P-GLB-02`), प्रोग्रामैटिक `SP:34` `|<——●——>|` Array-Path + `45°` झुके Dog-Leg Callout Leaders, नेटिव `DIMENSION` + `LEADER`, 100% 3-Way `3D ↔ 2D ↔ BBS` पैरिटी, और विज़न ऑडिट पास) पर ही बनाना और डिलीवर करना है।
 
 ---
 
-## 0A. `v4.0` प्राथमिक आर्किटेक्चर — 3D-First Open-Source Component BIM → Universal 2D Views (`K-306 / K-307 / K-308`)
+## 0A. `v4.0` प्राथमिक आर्किटेक्चर — 3D-First Open-Source Component BIM → Universal 2D Views (`K-306 / K-307 / K-308 / K-312`)
 - **मूल सत्य (क्यों 3D-First Component BIM सर्वश्रेष्ठ है):**
   - 2D में हर व्यू को अलग-अलग कोड करने पर स्पैन, स्क्यू, टेपर या कर्टेलमेंट बदलते ही व्यू आपस में mismatch हो जाते हैं या सरिये कंक्रीट से बाहर निकल आते हैं।
   - **`bridge-gfc-suite v4.0` का अटल नियम:** हर ब्रिज कॉम्पोनेंट का मानक टेम्पलेट **100% ओपन-सोर्स `OpenCASCADE` (`OCP`/`build123d`) 3D B-Rep Concrete Solid + `Shapely` Host-Face Cover-Cage 3D Rebar (`core_3d/rebar_engine_3d.py`)** में बनता है, और उसी एकल 3D सत्य से **`core_3d/view_extractor_2d.py`** कोई भी 2D व्यू (`Elevation`, `Plan`, `Cross-Section`, `Z-Cut Top/Bot Mat Plan`, `Enlarged Detail`, `Skew Section`) गणितीय रूप से काटकर निकालता है!
 - **अटल 6-सूत्री `v4.0` अनुशासन (NEVER BREAK!):**
-  1. **Host-Face Cover-Cage & 0-Clash 3D QA (`K-306`):** कभी Hardcoded `(X,Y,Z)` से सरिये न बनाएँ। कंक्रीट के असली पॉलीगॉन को `Shapely` से `Clear Cover` अंदर ऑफ़सेट करें, लेयर प्रायोरिटी से नेस्ट करें, और `cKDTree` 3D वेरिफ़ायर से **`protrusions_3d == 0` और `clashes_3d == 0`** पास करना अनिवार्य है।
+  1. **Host-Face Cover-Cage, `BRepClass3d_SolidClassifier` 0-Outside & 0-Clash 3D QA (`K-306 / K-312`):** कभी Hardcoded `(X,Y,Z)` से सरिये न बनाएँ। कंक्रीट के असली पॉलीगॉन को `Shapely` से `Clear Cover` अंदर ऑफ़सेट करें, लेयर प्रायोरिटी से नेस्ट करें, तथा `OpenCASCADE BRepClass3d_SolidClassifier` + `cKDTree` वेरिफ़ायर से **`outside_solid_vertices == 0` (`protrusions_3d == 0`) और `clashes_3d == 0`** पास करना अनिवार्य है।
   2. **Pure `1:1 mm` ModelSpace 2D Views Default (`K-307` Point 1):** डिफ़ॉल्ट आउटपुट बिना शीट बॉर्डर के साफ़-सुथरे `1:1 mm` AutoCAD ModelSpace Views (`.DXF` + `.LSP` + `300 DPI _WHITE.pdf/.png`) हैं ताकि AutoCAD में सीधे किसी भी ड्राइंग में पेस्ट/XREF हो सकें; A1 Consultant Sheet केवल `--pack-sheet` माँगने पर पैक होगी।
-  3. **Universal Explicit Cut-Plane Law (`K-307` Point 2 — "एक बताए गए प्लेन से काटना है"):** हर 2D व्यू (`Sec A-A`, `Sec B-B`, `Girder Elev`, `Deck Top-Mat Plan`, `Deck Bot-Mat Plan`, `Pile Cap Plan`, `Skew Cut`) एक स्पष्ट परिभाषित **3D Cut Plane + Look Direction + Cut Depth** (`CutPlaneSpec`, व कैम्बर्ड डेक के लिए `z_surface_fn`) से कटेगा।
+  3. **Universal Explicit Cut-Plane Law + Nearest-Station Taper Rule + `22°` Feature-Edge Projection (`K-307 / K-312`):** हर 2D व्यू एक स्पष्ट **3D Cut Plane + Look Direction + Cut Depth** से कटेगा; टेपर ज़ोन के क्रॉस-सेक्शन में **Nearest-Station Rule** लागू होगा ताकि एक ही स्टिरप मार्क (`a3` आदि) की 2–3 घोस्ट लाइनें न बनें; और प्रोजेक्शन में कोप्लैनर ट्रायंगल `X` लाइनें हटाकर केवल वास्तविक क्रीज़/फ़ीचर एजेज़ (`>= 22°`) ही दिखेंगी।
   4. **Strict Component Ownership & 100% Clean Removability (`K-307` Point 3):** हर 3D सॉलिड, 3D रीबार और हर 2D एंटिटी अपने `component_id` से ओन्ड होगी — AutoCAD में **दोनों** व्यवस्थाएँ अनिवार्य हैं: **(a) Component-Prefixed Layers (`<COMP>__CONC_CUT`, `<COMP>__REBAR_MAIN`, `<COMP>__ANNO`, `<COMP>__DIM`)** तथा **(b) Named AutoCAD Block (`<VIEW_ID>__<COMP>`)**। किसी भी कॉम्पोनेंट को हटाने पर **शून्य अनाथ लाइन (`leaked == []`)** बचनी चाहिए।
   5. **3-Tier Structural Rebar View-Visibility Intelligence (`K-308` — `REBAR_VIEW_VISIBILITY_MATRIX.md` & `core_3d/rebar_visibility_rules.py`):**
      - **Tier 1 (`PRIMARY_OWNED`):** उस व्यू का मुख्य कॉम्पोनेंट — बोल्ड लाइनवेट, पूर्ण Law-3 / SP:34 प्रोजेक्शन, गोलाकार BBS बबल (`○`), और BBS में शामिल।
      - **Tier 2 (`INTERFACE_ANCHORAGE`):** केवल जॉइंट/जंक्शन डिटेल में अंदर आने वाले डाउल/स्टार्टर — हल्के ग्रे डैश्ड (`REBAR_REF`) + प्लेन `"REF."` टेक्स्ट नोट (कभी गोलाकार BBS बबल नहीं और कभी BBS में डबल-काउंट नहीं!)।
      - **Tier 3 (`SUPPRESSED_OTHER_SCOPE`):** दूसरे कॉम्पोनेंट या विपरीत स्लैब फेस के सरिये 100% छिपे (`0` भीड़!), केवल उनकी कंक्रीट आउटलाइन सपोर्ट संदर्भ के लिए दिखे।
-  6. **Fallback & Missing-Component Stop-and-Ask Discipline (`K-304 / K-305`):**
-     - जो कॉम्पोनेंट्स `components_3d/` में बन चुके हैं (वर्तमान में `3D-CMP-01`: T-Beam + Cambered Deck + Diaphragms + NJ Barrier), उनके लिए **हमेशा `v4.0` 3D-First इंजन** ही चलेगा।
-     - जिन कॉम्पोनेंट्स का 3D बिल्डर अभी बनना शेष है (`3D-CMP-02..08`), उनके लिए `v3.0` (`draftsman_components/CMP-01..11`) सुरक्षित फ़ॉलबैक है; और अनबिल्ट एग्ज़ॉटिक कॉम्पोनेंट्स (`CMP-12..15`: Well Caisson, PSC Box, Truss/Arch, Cable-Stayed) पर **`STOP & ASK`** गेट अनिवार्य है — कभी कच्ची जेनेरिक ड्रॉइंग न बनाएँ!
+  6. **Fallback & Missing-Component/Variant Stop-and-Ask Discipline (`K-304 / K-305 / K-313`):**
+     - जो 3D कॉम्पोनेंट्स और शेप वेरिएंट्स `components_3d/` में HD-सत्यापित हो चुके हैं, उनके लिए **हमेशा `v4.0` 3D-First इंजन** ही चलेगा।
+     - किसी भी ऐसे नए कॉम्पोनेंट या **नए Shape Variant** पर जिसकी HD-सत्यापित 3D Rebar Recipe अभी लाइब्रेरी में नहीं बनी है (`CMP-12..15` या अनबिल्ट वेरिएंट जैसे `Spill-Through Abutment` / `Well Caisson`), **`STOP & ASK`** गेट अनिवार्य है — कभी तुक्के से जेनेरिक/गलत सरिया न बनाएँ!
+
+---
+
+## 0B. मास्टर सिस्टम आर्किटेक्चर — "Aaklan CIM" App + "Aaklan Drafter" Skill, 2-Way MIDAS सत्यापन, हाइब्रिड मल्टी-स्पैन/फाउंडेशन, Dual-Span Pier & Multi-Shape Variants (`K-313`)
+1. **`App = "Aaklan CIM"` (`~1–2s` Live 3D Concrete + PT Cables) ↔ `AI + Skill = "Aaklan Drafter"` (3D Rebar + 2D GFC):**
+   - डिज़ाइन ऐप (`design-line-smart-bridge-v2`) लाइव प्रिव्यू में `~1–2 सेकंड` के भीतर **100% कंसल्टेंट-प्रोफ़ाइल 3D Concrete B-Rep Solids + 3D Parabolic PT Ducts** बनाएगा (असली गर्डर टॉप-फ़्लैंज/स्प्ले/टेपर, `400mm` डेक एंड-लिप, टेपर्ड राफ़्ट, `850->450` टेपर्ड रिटर्न वॉल्स, `45°` डर्ट-वॉल कॉर्बेल, कैम्बर-मैच्ड पेडेस्टल्स व स्टॉपर्स) और **Enriched CIM Handover** (`Bridge_3D_Model.step`, `parametric_dimensions.json`, `steel_demand_zones.json`, `standard_cut_planes.json`) देगा।
+   - `bridge-gfc-suite` स्किल उस पर HD-सत्यापित 3D Rebar बनाकर `BRepClass3d_SolidClassifier` (`0` प्रोट्रूज़न) + `IRC:112` Level-2 (`0 DEFICIT`) पास करेगी और सीधे MIDAS Drafter-स्तरीय `1:1 mm` AutoCAD `.DXF/.LSP/.PDF` शीट्स निकालेगी।
+2. **`2-Way Closed-Loop MIDAS Civil NX + 3D Rebar Verification`:**
+   - MIDAS FEA मेश में `5,000` अलग-अलग 3D बार रॉड्स नहीं जाते, **सिवाय सटीक 3D PT Tendon Coordinates (`Cable-1..N`) के** जो सीधे MIDAS में जाकर 6-लॉस व `CS1..CS5` स्ट्रेस सॉल्व करते हैं।
+   - 3D Rebar बनने के बाद उसका **वास्तविक Multi-Layer `Z-Centroid (d_eff)`**, ज़ोन-वार वास्तविक स्टिरप `Asv/s`, वास्तविक बार डाया/स्पेसिंग से **`IRC:112` Crack Width (`w_k`)**, और पियर का वास्तविक 3D `(y_i, z_i, A_si)` **`P - M_L - M_T` Interaction** वापस फाइनल डिज़ाइन वेरिफ़ायर में फीड होगा।
+3. **`Plug-and-Socket Modular LEGO Bridge Graph` (Mixed Multi-Span & Mixed Foundations):**
+   - ब्रिज एक यूनिफ़ॉर्म ब्लॉक नहीं, बल्कि **`spans[0..N-1]` + `supports[0..N]` (`A1, P1..Pn, A2`) ग्राफ़** होगा जहाँ हर स्पैन का अलग ब्रिज टाइप (`PSC`, `T-Beam`, `Steel Composite`, `Slab`) और हर सपोर्ट की अलग फाउंडेशन (`Open Raft`, `Single Pile Cap`, `Split Pile Cap`, `Well`) मानकीकृत **3D Top/Bottom Interface Sockets** से जुड़ सकेगी, तथा एक जैसे ग्रुप्स के लिए **Smart Sheet Deduplication (`×N NOS.`)** और कुल BOQ में 100% वास्तविक जोड़ होगा।
+4. **`Dual-Span Pier Socket (left_span_end + right_span_end)`:**
+   - हर इंटरमीडिएट पियर **एक साथ 2 स्पैन्स** को सपोर्ट करता है — इसलिए Pier Cap का Top Socket हमेशा Dual-Span डेटा लेगा: `(a)` **Twin Bearing Lines (`-e_L`, `+e_R`) + Exp. Gap -> Min Cap Width `W_cap`**, `(b)` एक ही कैप के बाएँ और दाएँ आधे हिस्से पर **अलग-अलग गर्डर/पेडेस्टल/स्टॉपर संख्या** (उदा. बाएँ `3` PSC बनाम दाएँ `4` T-Beam पेडेस्टल्स), `(c)` गहराई में `> 150 mm` अंतर होने पर **Stepped Pier Cap (`RL_Left != RL_Right`) + Step-Corner Closing L/U/Z Rebar**, `(d)` **One-Span-Loaded Unbalanced Eccentric Moment + Fixed/Free Bearing Force Routing**, `(e)` **Simply-Supported (`2` lines) बनाम Continuous (`1` line) / Integral मोड**, और `(f)` साझा स्क्यू कोण `θ_pier`।
+5. **`Plug-Compatible Multi-Shape Component Variant Registry` (`Socket Same, Variant Swappable + Paired Concrete & Rebar Topology`):**
+   - किसी भी एक कॉम्पोनेंट (`PIER_SHAFT`, `PIER_CAP`, `ABUTMENT`, `RETURN_WALL`, `FOUNDATION`) की कई अलग-अलग शेप्स हो सकती हैं (जैसे Circular Multi-Col / Cutwater Wall / Hollow Pier; Hammerhead / Portal / Curved / Stepped Cap; Solid Wall / Counterfort / Spill-Through Abutment; Raft-Supported / Flying Cantilever / Splayed Wing Wall; Open Raft / Single Pile Cap / Split Pile Cap / Well)।
+   - **अटल नियम:** बाहरी Top/Bottom Sockets समान रहेंगे ताकि कोई भी शेप वेरिएंट बिना पड़ोसी पार्ट्स तोड़े प्लग हो सके, **परंतु कंक्रीट की शेप कभी अकेले नहीं बदलेगी** — हर Shape Variant रजिस्ट्री में अपने **Paired 3D Concrete B-Rep + उस शेप के असली लोड-पाथ से बंधी HD-Verified 3D Rebar Topology + समर्पित 2D Cut Planes + Design Check** के साथ एक पूर्ण कैप्सूल के रूप में रहेगा!
 
 ---
 
