@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0.0",
+  "source_audit": "1000 / 1000 HD sub-crops visually inspected (0 skipped) across 11 RCC T-Girder DXFs (2026-12-15)",
+  "families": {
+    "skew_precast_t_girder_001_007": {
+      "skew_deg": 26.0,
+      "L_exp_sk_mm": 19582,
+      "L_brg_sk_mm": 18024,
+      "L_girder_mm": 19024,
+      "W_deck_mm": 12000,
+      "W_cw_mm": 11100,
+      "W_cb_mm": 450,
+      "nG": 4,
+      "sp_g_mm": 3000,
+      "L_cant_mm": 1500,
+      "crossfall": 0.025,
+      "t_deck_mm": 210,
+      "D_girder_mm": 1590,
+      "D_total_mm": 1800,
+      "B_tf_mm": 800,
+      "b_w_mid_mm": 300,
+      "B_bf_mm": 625,
+      "L_end_block_mm": 1778,
+      "L_flare_mm": 975,
+      "parametric_relations": {
+        "L_flare": "3 * (B_bf - b_w_mid)",
+        "h_th_end": "h_th_mid * (B_tf - B_bf) / (B_tf - b_w_mid)",
+        "step_diaphragm": "sp_g * crossfall",
+        "L_deck_haunch": "3 * (t_deck_end - t_deck)",
+        "L_deck_thick_total": "L_edge_to_ed + b_ed + L_deck_haunch",
+        "t_tf_diff": "B_tf * crossfall"
+      },
+      "main_girder_bars_003": {
+        "01": {"dia": 32, "qty": 6, "role": "Bottom Tier 1 full span U-bar (400 returns)", "tier_y": "cover+d_st+d/2"},
+        "02": {"dia": 32, "qty": 2, "role": "Bottom Tier 2 outer pair full span (32mm spacer @ 1000 c/c)"},
+        "2a": {"dia": 32, "qty": 2, "role": "Bottom Tier 2 inner curtailed @ 6759 from CL Symm + 1200 splay"},
+        "2b": {"dia": 32, "qty": 2, "role": "Bottom Tier 2 mid curtailed @ 4506 from CL Symm + 1200 splay"},
+        "05_5a": {"dia": 10, "sp_mid": 200, "sp_flare": 100, "role": "Crossed-X bottom bulb confinement stirrup"},
+        "06_6a": {"dia_mid": 10, "dia_end": 12, "qty": 6, "lap": 1000, "role": "Top flange upper bars"},
+        "07_7a": {"dia": 10, "qty": 4, "lap": 1000, "role": "Top flange lower/haunch bars"},
+        "08_09": {"dia": 10, "sp": 200, "lap": 1500, "role": "Side-face longitudinal EF (09 flared end-block)"},
+        "10_10a_11": {"dia_mid": 10, "dia_end": 16, "sp_mid": 200, "sp_end": 100, "hooks": 135, "role": "2L vertical shear stirrups projecting into deck"},
+        "12_12a": {"dia": 10, "sp_mid": 200, "sp_end": 100, "role": "Inverted crossed-X top flange confinement"},
+        "13_13a": {"dia": 10, "sp_mid": 200, "sp_end": 100, "hooks": 180, "role": "Horizontal top flange U-tie"},
+        "mesh_type_A": {"dia": 8, "layers": 2, "size_mm": [450, 450], "pitch_mm": 75, "edge_mm": 37.5},
+        "lifting_lug": {"spec": "4 NOS 12.7mm STRAND + RIGID METAL SADDLE", "protrusion_mm": 180, "tail_mm": 250, "soffit_clr_mm": 200}
+      },
+      "end_diaphragm_bars_005": {
+        "1": {"dia": 32, "qty": 3, "role": "Top L1 full width"},
+        "2_3": {"dia": 32, "qty": 2, "role": "Top L2 ext/central bay"},
+        "5_6": {"dia": 20, "qty": 3, "role": "Bottom L1 through-web dowels (1900 proj)"},
+        "7_8": {"dia": 20, "qty": 2, "role": "Bottom L2 (230 above L1)"},
+        "9_10": {"dia": 16, "legs": 2, "sp": 125, "role": "Main bay stirrups"},
+        "9a": {"dia": 12, "legs": 2, "qty": 4, "zone_mm": 400, "role": "Girder-face end stirrups"},
+        "9b": {"dia": 12, "legs": 2, "qty": 4, "leg_mm": 400, "role": "Open C-bars inside main girder webs"},
+        "11_11a": {"dia": 12, "qty_ef": 4, "role": "Side-face bars EF"},
+        "jack_mesh": {"dia": 8, "layers": 2, "size_mm": [300, 225], "pitch_mm": 75, "jack_cap_t": 100, "jack_sp_mm": 1500}
+      },
+      "deck_slab_bars_006": {
+        "1_1a_2": {"dia": 12, "sp": 110, "lap_mm": 600, "stagger_max_pct": 50, "role": "Transverse top/extra-cant/bot"},
+        "3": {"dia": 10, "qty": 8, "role": "Haunch longitudinal (2 per girder)"},
+        "4_5": {"dia": 10, "sp": 200, "role": "Longitudinal top U / bot straight"},
+        "6_6a": {"dia": 8, "sp": 200, "role": "V-haunch transverse bars"},
+        "7_7a_7b": {"dia": 16, "qty_side": 3, "max_sp": 150, "role": "Cantilever/barrier edge longitudinal"},
+        "8_9": {"dia": 10, "sp": 200, "len_end": 3000, "len_mid": 4000, "role": "Extra longitudinal top bars"},
+        "10_11": {"dia": 16, "qty_side": 2, "role": "Exp. joint recess top/bot"},
+        "12": {"dia": 12, "sp": 200, "role": "Sloped end-thickening soffit bar"},
+        "13": {"dia": 12, "qty": 11, "role": "Thickened end-zone transverse bot"},
+        "14": {"dia": 12, "qty": 18, "role": "Crash barrier longitudinal (9 outer + 9 inner NJ)"},
+        "15": {"dia": 12, "sp": 150, "role": "Crash barrier two-piece NJ stirrup anchored into deck bottom mat"}
+      },
+      "bearing_pedestal_007": {
+        "pedestal_mm": [650, 800],
+        "bearing_mm": [350, 500, 68],
+        "margin_all_around_mm": 150,
+        "ms_plate_mm": [338, 488, 5],
+        "cover_elastomer_mm": 6,
+        "internal_elastomer_mm": 12,
+        "epoxy_bedding_mm": [6, 25],
+        "jack_mesh_mm": {"size": [425, 425], "dia": 8, "pitch": 75, "edge": 25, "legs": 6},
+        "pedestal_mesh_mm": {"size": [575, 575], "dia": 8, "pitch": 75, "edge": 25, "legs": 8, "R_bend": 37.5}
+      }
+    },
+    "modular_normal_t_beam_9003_TES": {
+      "L_span_m": 19.05,
+      "L_eff_m": 18.45,
+      "D_m": 2.0,
+      "t_slab_mm": 250,
+      "bw_mm": 325,
+      "bf_bot_mm": 625,
+      "flare_mm": [900, 900],
+      "top_haunch_mid_mm": [300, 150],
+      "top_haunch_end_mm": [150, 75],
+      "diaphragm_thk_mm": 325,
+      "camber_delta1_mm": 9,
+      "camber_delta2_mm": 6,
+      "concrete_grade": "M30",
+      "variants": {
+        "3_girder": {"nG": 3, "W_mm": 8600, "CW_mm": 7500, "sp_g_mm": 2500, "L_cant_mm": 1800},
+        "4_girder": {"nG": 4, "W_mm": 12100, "CW_mm": 11000, "sp_g_mm": 2650, "L_cant_mm": 2075},
+        "5_girder": {"nG": 5, "W_mm": 14750, "CW_mm": 13650, "sp_g_mm": 2650, "L_cant_mm": 2075}
+      }
+    }
+  }
+}

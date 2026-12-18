@@ -1,0 +1,8 @@
+{
+  "schema_version": "2.3",
+  "description": "User-customizable Schedule of Rates overrides merged automatically by scripts/build_v2_report_and_estimate.py. Managed via `python scripts/skill_evolver.py add-sor-rate ...`.",
+  "schedules": {
+    "haryana_hsr_ch27": {},
+    "jk_jammu_sor_2022_24": {}
+  }
+}

@@ -1,0 +1,21 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# OS / Editor / Temp
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.log
+
+# Never commit credentials or tokens if ever placed here
+.env
+*.env
+*token*.json
+*secret*.json
+*.pem
+*.key

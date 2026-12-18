@@ -1,0 +1,131 @@
+{
+  "schema_version": "3.0.0",
+  "architecture": "Draftsman Step-by-Step Component SOP + IRC:112 Bar-Area Auto-Sizer (0 Deficit) + Dual Native .DXF/.LSP Single-Polyline Engine + Missing-Component Stop-and-Ask Gate (K-304 / K-305)",
+  "active_components": [
+    {
+      "component_id": "CMP-01",
+      "module": "draftsman_components/cmp_01_gad_bridge.py",
+      "entry_function": "build_cmp_01_gad_bridge",
+      "sop_file": "component_drafting_sops/01_GAD_BRIDGE_DRAFTSMAN_SOP.md",
+      "title": "Universal Any-Span Bridge GAD (Elevation, Split Plan, Transverse Sec 1-1, Notes)",
+      "bridge_types": ["SLAB", "BOXB", "TBEAM", "PSCI", "SPLATE"],
+      "supports": "1..12 spans (ANY random span length), open_raft or bored_pile, show_stone_pitching ON/OFF, skew"
+    },
+    {
+      "component_id": "CMP-02",
+      "module": "draftsman_components/cmp_02_rcc_t_girder.py",
+      "entry_function": "build_cmp_02_rcc_t_girder",
+      "sop_file": "component_drafting_sops/02_RCC_T_GIRDER_DRAFTSMAN_SOP.md",
+      "title": "RCC T-Girder Main Beam Reinforcement & BBS (Ast/Asv Auto-Sized)",
+      "bridge_types": ["TBEAM"],
+      "supports": "ANY 10-30m span, conditional curtailment B1A, conditional skin B3, 2L/4L stirrups, conditional lifting lugs L1"
+    },
+    {
+      "component_id": "CMP-03",
+      "module": "draftsman_components/cmp_03_rcc_solid_slab.py",
+      "entry_function": "build_cmp_03_rcc_solid_slab",
+      "sop_file": "component_drafting_sops/03_RCC_SOLID_SLAB_DRAFTSMAN_SOP.md",
+      "title": "RCC Solid Slab Superstructure Reinforcement & BBS (Ast/Asv Auto-Sized)",
+      "bridge_types": ["SLAB"],
+      "supports": "ANY 4-15m minor/canal/VR bridge span, main/dist/top mats, edge beams, conditional shear links & NJ barrier"
+    },
+    {
+      "component_id": "CMP-04",
+      "module": "draftsman_components/cmp_04_rcc_box_culvert.py",
+      "entry_function": "build_cmp_04_rcc_box_culvert",
+      "sop_file": "component_drafting_sops/04_RCC_BOX_CULVERT_DRAFTSMAN_SOP.md",
+      "title": "RCC Multi-Cell Box Culvert Barrel Reinforcement & BBS (1/2/3/4 Cells)",
+      "bridge_types": ["BOXB"],
+      "supports": "ANY 1..4 cells, 2-10m clear vent, corner haunches, outer/inner closed frames, conditional cut-off walls"
+    },
+    {
+      "component_id": "CMP-05",
+      "module": "draftsman_components/cmp_05_psc_i_girder.py",
+      "entry_function": "build_cmp_05_psc_i_girder",
+      "sop_file": "component_drafting_sops/05_PSC_I_GIRDER_DRAFTSMAN_SOP.md",
+      "title": "Post-Tensioned PSC I-Girder PT Cable Profile, End-Block & Rebar BBS",
+      "bridge_types": ["PSCI"],
+      "supports": "ANY 22-52m span, 3-6 parabolic 19T13/12T13 PT cables + ordinate table, SP20 spirals + M1 mesh, Ast/Asv untensioned rebar"
+    },
+    {
+      "component_id": "CMP-06",
+      "module": "draftsman_components/cmp_06_deck_and_barrier.py",
+      "entry_function": "build_cmp_06_deck_and_barrier",
+      "sop_file": "component_drafting_sops/06_DECK_SLAB_AND_CRASH_BARRIER_DRAFTSMAN_SOP.md",
+      "title": "Bridge Deck Slab & Inward-Normal M40 NJ Crash Barrier Reinforcement & BBS",
+      "bridge_types": ["TBEAM", "PSCI", "SPLATE"],
+      "supports": "ANY deck width 7.5-22m, 2.5% crossfall, Ast trans/long auto-sizing, conditional footpath/railing"
+    },
+    {
+      "component_id": "CMP-07",
+      "module": "draftsman_components/cmp_07_cross_girder_diaphragm.py",
+      "entry_function": "build_cmp_07_cross_girder_diaphragm",
+      "sop_file": "component_drafting_sops/07_CROSS_GIRDER_DIAPHRAGM_DRAFTSMAN_SOP.md",
+      "title": "End & Intermediate Cross-Girder / Diaphragm Reinforcement & BBS",
+      "bridge_types": ["TBEAM", "PSCI"],
+      "supports": "ANY 3-6 girders & spacing, Ast/Asv auto-sizing, web dowels, conditional jacking zone & serpentine jack mesh"
+    },
+    {
+      "component_id": "CMP-08",
+      "module": "draftsman_components/cmp_08_pier_and_cap.py",
+      "entry_function": "build_cmp_08_pier_and_cap",
+      "sop_file": "component_drafting_sops/08_PIER_AND_CAP_DRAFTSMAN_SOP.md",
+      "title": "Wall/Stadium OR Circular/Multi-Column Pier & Tapered Pier Cap Rebar & BBS",
+      "bridge_types": ["SLAB", "TBEAM", "PSCI", "SPLATE"],
+      "supports": "wall_pier OR circular_pier (1-4 cols), tapered cap, Ast/Asv auto-sized, pedestals, conditional seismic stoppers"
+    },
+    {
+      "component_id": "CMP-09",
+      "module": "draftsman_components/cmp_09_abutment_and_return_wall.py",
+      "entry_function": "build_cmp_09_abutment_and_return_wall",
+      "sop_file": "component_drafting_sops/09_ABUTMENT_AND_RETURN_WALL_DRAFTSMAN_SOP.md",
+      "title": "Wall/Cantilever Abutment, Dirt Wall, Corbel & Conditional Return Walls Rebar & BBS",
+      "bridge_types": ["SLAB", "TBEAM", "PSCI", "SPLATE"],
+      "supports": "ANY 3-12m height, earth/front face Ast auto-sizing, 300x300 corbel, conditional return walls & stoppers"
+    },
+    {
+      "component_id": "CMP-10",
+      "module": "draftsman_components/cmp_10_foundation_open_or_pile.py",
+      "entry_function": "build_cmp_10_foundation_open_or_pile",
+      "sop_file": "component_drafting_sops/10_FOUNDATION_OPEN_OR_PILE_DRAFTSMAN_SOP.md",
+      "title": "Dynamic Foundation: Open/Raft Footing OR Bored Pile & Pile Cap Rebar & BBS",
+      "bridge_types": ["SLAB", "TBEAM", "PSCI", "SPLATE"],
+      "supports": "open_raft (any LxBxD) OR bored_pile (any NxM pile grid, 800-1500mm dia, inward 90-deg hooks, full dots)"
+    },
+    {
+      "component_id": "CMP-11",
+      "module": "draftsman_components/cmp_11_composite_steel_girder.py",
+      "entry_function": "build_cmp_11_composite_steel_girder",
+      "sop_file": "component_drafting_sops/11_COMPOSITE_STEEL_GIRDER_DRAFTSMAN_SOP.md",
+      "title": "Composite Steel Plate Girder Fabrication, Stiffeners, Shear Studs & Bolted Splice",
+      "bridge_types": ["SPLATE"],
+      "supports": "ANY 18-50m span, welded flange/web plates, conditional HSFG field splices (>14m), K-bracing, pre-camber & steel schedule"
+    }
+  ],
+  "planned_stop_and_ask_components": [
+    {
+      "component_id": "CMP-12",
+      "name": "Well Caisson Foundation (IRC:78 Circular / Twin-D Well Curb, Steining & Cap)",
+      "triggers": ["well", "well_caisson", "caisson"],
+      "status": "NOT_BUILT_YET"
+    },
+    {
+      "component_id": "CMP-13",
+      "name": "PSC Box Girder (1-Cell / 2-Cell Segmental or Cast-in-Situ)",
+      "triggers": ["BOX", "PSC_BOX"],
+      "status": "NOT_BUILT_YET"
+    },
+    {
+      "component_id": "CMP-14",
+      "name": "Steel Truss / Bowstring Arch / Steel Box Girder",
+      "triggers": ["TRUSS", "ARCH", "SBOX", "BOWSTRING"],
+      "status": "NOT_BUILT_YET"
+    },
+    {
+      "component_id": "CMP-15",
+      "name": "Cable-Stayed / Extradosed / Suspension Pylon & Stay Anchorage",
+      "triggers": ["CS", "EXTRA", "SUSP", "CABLE_STAYED", "EXTRADOSED"],
+      "status": "NOT_BUILT_YET"
+    }
+  ]
+}

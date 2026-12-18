@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0.0",
+  "source_audit": "1272 / 1272 HD sub-crops visually inspected (0 skipped) across 15 Composite Steel Girder + Substructure/Pile DXFs (2026-12-15)",
+  "superstructure_steel_composite": {
+    "steel_grade": "Fe410WB (IS:2062-2004) / E350",
+    "concrete_deck_mpa": 35,
+    "rebar_grade": "Fe500 (IS:1786)",
+    "t_deck_mm": 250,
+    "t_wc_mm": 65,
+    "depth_rules": {"25m_span_mm": 1600, "36m_span_mm": 2100, "L_brg_over_D": [15.0, 16.67]},
+    "stepped_pier_pedestal_rule": "delta_H_ped = abs(D_span2 - D_span1)",
+    "cross_frames_per_span": {"25m": {"end": 2, "inter": 4, "splices": 4}, "36m": {"end": 2, "inter": 6, "splices": 5}},
+    "end_cross_girder": "Solid-web bolted (3-col x 9-row bolts) + CL JACK @ 700 mm from CL BRG + headed shear studs",
+    "exp_joint_mm": 50,
+    "e_brg_pier_mm": 500,
+    "e_brg_abut_mm": 475,
+    "bearings": "POT-PTFE (IRC:83 Part III-2002), Fixed-Free cascade per span",
+    "clear_covers_mm": {"super": 50, "sub": 50, "pile": 50, "pile_cap": 75},
+    "lap_bond_rules": {"Ld_min": "40*d", "L_lap": "72*d", "max_lap_pct": 50}
+  },
+  "pile_and_pile_cap_irc78": {
+    "D_pile_mm": 1200,
+    "S_pile_mm": "3.0 * D_pile = 3600",
+    "e_edge_mm": "0.5 * D_pile + 150 = 750",
+    "H_cap_mm": "1.5 * D_pile = 1800",
+    "pcc_mm": 100,
+    "pile_embed_mm": 50,
+    "pile_bar_proj_mm": 1000,
+    "pile_cap_bars_1_to_8": {
+      "1_2": "Bottom mat U-bars (solid in plan)",
+      "3_4": "Top mat inv-U bars (dashed in plan)",
+      "5": "Closed side-face perimeter binders (135-deg hooks, incl. BOTH faces of 50mm exp. gap)",
+      "6": "Pile main vertical bars (1000mm anchorage into cap)",
+      "7": "Pile top (1000+1000) & bottom (1000) confinement rings (300mm lap)",
+      "8": "Pile mid-shaft rings (300mm lap)"
+    }
+  },
+  "wall_abutment_30bar_schedule": {
+    "stem_thk_mm": 1200,
+    "cap_w_mm": 1650,
+    "cap_h_mm": 600,
+    "dirt_wall_thk_mm": 300,
+    "corbel_mm": [200, 300],
+    "return_wall_thk_mm": 500,
+    "corner_chamfer_mm": [300, 300],
+    "pedestal_mm": [700, 700],
+    "bars": {
+      "1_1a": "25mm earth-face vert (300 outward L-hook in cap)",
+      "2_2a": "16mm outer-face vert",
+      "3_4": "16mm @ 120 c/c horiz.",
+      "5": "10mm staggered cross-links @ 268/290 H x 600 V (LVL G/H)",
+      "6": "20mm end-face vert (10 nos.)",
+      "7_9": "16mm / 12mm @ 150 dirt wall vert",
+      "8_10": "10mm @ 150 dirt wall horiz. (1500mm anchorage into return wall)",
+      "13_14_15_16": "Cap: 12-12mm top, 13-12mm bot, 2-12mm taper, 12mm@150 6-leg tapered stirrups",
+      "17_18_19": "Corbel Detail Y: 12mm@100 triangular loops, 2-12mm, 10mm@300",
+      "20_21_21a_22": "Pedestal: 12mm@75 inv-U, 8mm@75 mesh (C-100), 10mm@125 ties, 4-20mm",
+      "24_25_26_27": "Return wall: 12mm@100 vert, 16mm@150 horiz. (full stem anchor)",
+      "29_30": "12mm@150 45-deg inner corner haunch bars (600mm straight anchor)"
+    }
+  },
+  "wall_pier_and_tapered_cap_schedule": {
+    "shaft_thk_mm": 1200,
+    "cutwater_R_mm": 600,
+    "cap_w_mm": 2200,
+    "cap_h_mm": 750,
+    "pedestal_mm": [2000, 1000],
+    "shaft_bars": {
+      "1_1a": "Paired face vertical C/L-bars (300 outward L-hook in pile cap & pier cap)",
+      "2": "Closed stadium/racetrack perimeter horizontal binder",
+      "3": "Cutwater nose vertical bars (10-11/arc)",
+      "4": "10mm 180-deg staggered cross-links @ 236 H x 400 V (LVL G/H)"
+    },
+    "pier_cap_and_pedestal_bars_1_to_8": {
+      "1": "19-16mm top inv-U",
+      "2": "11-16mm bot U",
+      "3": "5-16mm side-face",
+      "4": "12mm@150 6-leg closed tapered stirrup assembly (1 outer + 2 inner, 135-deg hooks)",
+      "5_6": "12mm@75 orthogonal pedestal inv-U anchored into pier cap",
+      "7": "10mm@125 closed pedestal horizontal ties",
+      "8": "8mm@75 3-layer serpentine mesh (A-100)x(B-100), 20mm top cover, 50mm layer spacing, 37.5mm edge"
+    }
+  }
+}

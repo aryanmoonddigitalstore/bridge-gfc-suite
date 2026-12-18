@@ -1,0 +1,672 @@
+{
+  "schema_version": "2.0.0",
+  "audit_verification": {
+    "status": "100_PERCENT_PIXEL_VERIFIED",
+    "total_pngs_inspected": 451,
+    "total_pngs_in_pack": 451,
+    "skipped_pngs": 0,
+    "sheets_audited": 10,
+    "subcrop_method": "Every 00_Whole_Drawing + every 00_Complete_View + every 8-part ultra-HD sub-crop individually inspected via Vision",
+    "audit_date": "2026-12-15"
+  },
+  "bridge_type": "PSCI_SUPERSTRUCTURE_10SHEETS",
+  "source_hd_pack": {
+    "drive_folder_name": "Bridge_Drawings_Complete_HD_Pack",
+    "drive_folder_id": "10sRDj9aVCav82wLXSX9ZzNuNtAXCJxGG",
+    "local_extracted_path": "reference_archive/psc_superstructure_10sheets"
+  },
+  "calibration_benchmark_only_do_not_hardcode": {
+    "L_exp": 45000,
+    "L_c2c": 43500,
+    "L_deck": 44960,
+    "L_gir": 44500,
+    "e_brg_from_exp": 750,
+    "ej_gap": 40,
+    "W": 8400,
+    "CW": 7500,
+    "cb_w": 450,
+    "nG": 3,
+    "sp": 3000,
+    "cant_edge": 1200,
+    "D_gir": 2800,
+    "bw": 300,
+    "top_fl_w": 1000,
+    "top_fl_t1": 150,
+    "top_fl_t2": 100,
+    "bulb_w": 900,
+    "bulb_h": 250,
+    "splay_h": 200,
+    "ds": 230,
+    "ds_mid": 220,
+    "wc": 65,
+    "camber_pct": 2.5,
+    "xg_end_t": 400,
+    "xg_int_t": 300,
+    "n_int_xg": 3,
+    "cable_system": "19T13",
+    "n_cables_per_girder": 6,
+    "fck_gir": 50,
+    "fck_deck": 40,
+    "fck_xg": 40,
+    "fy": 500,
+    "fpu": 1860,
+    "cover_gir": 40,
+    "cover_deck": 45
+  },
+  "cross_sheet_derived_wires": {
+    "L_c2c": "L_exp - 2 * e_brg_from_exp",
+    "L_deck": "L_exp - ej_gap",
+    "L_gir": "L_exp - 2 * e_gir_end_setback",
+    "e_brg_gir": "(L_gir - L_c2c) / 2",
+    "L_end_blk": "max(2000, round_100(0.8 * D_gir))",
+    "L_taper": "max(1500, round_100(0.7 * D_gir))",
+    "L_int_shear": "max(1000, round_100(0.35 * D_gir))",
+    "L_mid": "L_gir - 2 * (L_end_blk + L_taper + L_int_shear)",
+    "W": "CW + 2 * cb_w",
+    "sp": "(W - 2 * cant_edge) / (nG - 1)",
+    "clear_gap_deck": "sp - top_fl_w",
+    "xg_end_clear": "sp - bulb_w",
+    "xg_int_clear": "sp - bw",
+    "H_web_clear": "D_gir - (top_fl_t1 + top_fl_t2) - (bulb_h + splay_h)",
+    "H_end_xg": "D_gir - 250",
+    "H_int_xg": "D_gir - (bulb_h + splay_h)",
+    "h_proj_shear": "ds - cover_deck - 25",
+    "ds_end_lip": "ds + 150",
+    "jack_off_c2c": "sp / 2",
+    "x_end_xg": "e_brg_gir",
+    "x_int_xg_stations": "e_brg_gir + (i+1) * L_c2c / (n_int_xg + 1)",
+    "lap_k1_k1a_each_side": "max(600, round_50(50 * dia_k1))",
+    "d2a_end_zone_len": "round_100(0.145 * L_exp)",
+    "d2b_mid_half_zone_len": "round_50(0.063 * L_exp)"
+  },
+  "sheets": [
+    {
+      "id": "SH-01",
+      "folder": "01_BEARING_FORCE",
+      "pngs_verified": "10/10",
+      "articulation": {
+        "A1": [
+          "TG(B3)",
+          "FX(B1)",
+          "TG(B3)"
+        ],
+        "A2": [
+          "FR(B4)",
+          "LG(B2)",
+          "FR(B4)"
+        ]
+      },
+      "wires": [
+        "L_exp",
+        "L_c2c",
+        "e_brg_from_exp",
+        "W",
+        "nG",
+        "sp",
+        "Fz_brg_uls",
+        "Fx_brg_uls",
+        "Fy_brg_uls"
+      ]
+    },
+    {
+      "id": "SH-02",
+      "folder": "02_CABLE_PROFILE_SH-1",
+      "pngs_verified": "46/46",
+      "wires": [
+        "L_gir",
+        "L_end_blk",
+        "L_taper",
+        "D_gir",
+        "bw",
+        "bulb_w",
+        "Ap_req",
+        "n_cables",
+        "cable_system",
+        "d_duct",
+        "P0_kN"
+      ]
+    },
+    {
+      "id": "SH-03",
+      "folder": "03_CABLE_PROFILE_SH-2",
+      "pngs_verified": "64/64",
+      "wires": [
+        "L_end_blk",
+        "D_gir",
+        "bulb_w",
+        "P0_kN",
+        "F_bst",
+        "D_sp",
+        "L_sp",
+        "M1",
+        "SP20",
+        "fck_gir",
+        "fy"
+      ]
+    },
+    {
+      "id": "SH-04",
+      "folder": "04_DIMENSION_DETAIL_OF_LONGITUDINAL_GIRDER",
+      "pngs_verified": "46/46",
+      "wires": [
+        "L_gir",
+        "L_end_blk",
+        "L_taper",
+        "L_mid",
+        "D_gir",
+        "bw",
+        "top_fl_w",
+        "top_fl_t1",
+        "top_fl_t2",
+        "bulb_w",
+        "bulb_h",
+        "splay_h"
+      ]
+    },
+    {
+      "id": "SH-05",
+      "folder": "05_DIMENSION_DETAIL_OF_SUPERSTRUCTURE_SH-1",
+      "pngs_verified": "28/28",
+      "wires": [
+        "W",
+        "CW",
+        "cb_w",
+        "nG",
+        "sp",
+        "cant_edge",
+        "D_gir",
+        "ds",
+        "wc",
+        "camber_pct",
+        "xg_end_t",
+        "xg_int_t",
+        "H_end_xg",
+        "H_int_xg"
+      ]
+    },
+    {
+      "id": "SH-06",
+      "folder": "06_DIMENSION_DETAIL_OF_SUPERSTRUCTURE_SH-2",
+      "pngs_verified": "37/37",
+      "wires": [
+        "ej_gap",
+        "ds",
+        "ds_end_lip",
+        "jack_off_c2c",
+        "jack_pad_w",
+        "drain_sp_c2c"
+      ]
+    },
+    {
+      "id": "SH-07",
+      "folder": "07_RF_DETAILS_OF_DECK_SLAB",
+      "pngs_verified": "64/64",
+      "wires": [
+        "L_exp",
+        "W",
+        "sp",
+        "cant_edge",
+        "ds",
+        "ds_end_lip",
+        "cover_deck",
+        "M_trans_sag",
+        "M_trans_hog",
+        "M_cant",
+        "d2a_end_zone_len",
+        "d2b_mid_half_zone_len"
+      ]
+    },
+    {
+      "id": "SH-08",
+      "folder": "08_RF_DETAILS_OF_END_CROSS_GIRDER",
+      "pngs_verified": "46/46",
+      "wires": [
+        "nG",
+        "sp",
+        "bulb_w",
+        "xg_end_t",
+        "H_end_xg",
+        "jack_off_c2c",
+        "F_jack_kN",
+        "m2"
+      ]
+    },
+    {
+      "id": "SH-09",
+      "folder": "09_RF_DETAILS_OF_INTERMEDIATE_CROSS_GIRDER",
+      "pngs_verified": "37/37",
+      "wires": [
+        "nG",
+        "sp",
+        "bw",
+        "xg_int_t",
+        "H_int_xg",
+        "n_int_xg",
+        "M_int_xg_sag",
+        "M_int_xg_hog"
+      ]
+    },
+    {
+      "id": "SH-10",
+      "folder": "10_RF_DETAILS_OF_L-GIRDER",
+      "pngs_verified": "73/73",
+      "wires": [
+        "L_gir",
+        "L_end_blk",
+        "L_taper",
+        "L_int_shear",
+        "L_mid",
+        "D_gir",
+        "bw",
+        "bulb_w",
+        "top_fl_w",
+        "h_proj_shear",
+        "Ast_bot_req",
+        "Asv_s_sup",
+        "Asv_s_qtr",
+        "Asv_s_mid",
+        "Fz_brg_uls",
+        "m1"
+      ]
+    }
+  ],
+  "dynamic_rebar_rules": {
+    "L_girder_SH10": {
+      "a3": {
+        "role": "4-leg End-Block + Taper Stirrup (SIZE VARYING)",
+        "zone": "0..L_end_blk+L_taper",
+        "legs": 4,
+        "dias": [
+          12,
+          16
+        ],
+        "sp_min": 100,
+        "sp_max": 150,
+        "ref_benchmark": "4L 12Ø @ 100 C/C",
+        "demand": "max(Asv_s_sup, Asv_s_bursting, Asv_s_min)",
+        "projects_into_deck": "h_proj_shear"
+      },
+      "a2": {
+        "role": "2-leg Intermediate Shear Stirrup (VARYING)",
+        "zone": "L_end_blk+L_taper..+L_int_shear",
+        "legs": 2,
+        "dias": [
+          12,
+          16
+        ],
+        "sp_min": 100,
+        "sp_max": 150,
+        "ref_benchmark": "2L 12Ø @ 100 C/C",
+        "demand": "max(Asv_s_taper, Asv_s_interface)",
+        "projects_into_deck": "h_proj_shear"
+      },
+      "a1": {
+        "role": "2-leg Mid-Span Web Stirrup",
+        "zone": "mid_zone_to_CL",
+        "legs": 2,
+        "dias": [
+          12,
+          16
+        ],
+        "sp_min": 100,
+        "sp_max": 200,
+        "ref_benchmark": "2L 12Ø @ 150 C/C",
+        "demand": "max(Asv_s_qtr_or_mid, Asv_s_interface, Asv_s_min)",
+        "projects_into_deck": "h_proj_shear"
+      },
+      "b1": {
+        "role": "Top Flange Upper Long Bars",
+        "zone": "full_length",
+        "dias": [
+          12,
+          16,
+          20
+        ],
+        "min_bars": 6,
+        "max_sp": 150,
+        "ref_benchmark": "12Ø 10 NOS",
+        "demand": "max(Ast_top_transfer, 0.0015*top_fl_w*(top_fl_t1+top_fl_t2))"
+      },
+      "c1": {
+        "role": "Top Flange Sloped Haunch Bars (2 faces)",
+        "zone": "full_length",
+        "dias": [
+          10,
+          12,
+          16
+        ],
+        "ref_benchmark": "10Ø 2x5 NOS",
+        "formula_n": "2 * max(4, round((top_fl_w - bw)/140))"
+      },
+      "d1_d2_d3": {
+        "role": "Top Flange Downward U/C Cap Ties (mid/int/end+taper)",
+        "zone": "mid / int_shear / end+taper",
+        "dias": [
+          10,
+          12
+        ],
+        "ref_benchmark": "10Ø @ 200 / 150 / 100 C/C",
+        "sp_sync": "matched to zone 4 / 3 / 1+2"
+      },
+      "e1_e2_e3": {
+        "role": "Projecting Interface Shear Connector Loops (150mm bot leg)",
+        "zone": "mid / int_shear / end+taper",
+        "dias": [
+          12
+        ],
+        "ref_benchmark": "12Ø @ 200 / 150 / 100 C/C",
+        "demand": "IRC112_Cl_10_3_4_interface_shear",
+        "projects_into_deck": "h_proj_shear"
+      },
+      "g1": {
+        "role": "Bottom Flange Soffit Main Untensioned Bars",
+        "zone": "full_length",
+        "dias": [
+          16,
+          20,
+          25
+        ],
+        "min_bars": 6,
+        "even_only": true,
+        "ref_benchmark": "16Ø 6 NOS",
+        "demand": "max(Ast_bot_req, 0.0015*bulb_w*bulb_h)"
+      },
+      "h1": {
+        "role": "Outer-Face Cranked Web Long Bars (End Block + Taper + 600mm curtailment ONLY)",
+        "zone": "0..L_end_blk+L_taper+600",
+        "dias": [
+          12,
+          16
+        ],
+        "ref_benchmark": "12Ø 2x12 NOS EQ. SPACE",
+        "demand": "IRC112_Cl_16_5_1_1_skin_steel_end_zone"
+      },
+      "i1": {
+        "role": "Inner/Standard Web Face Straight Long Bars (Full Length; note SH-10 typo '11' in Elev/Sec)",
+        "zone": "full_length",
+        "dias": [
+          10,
+          12,
+          16
+        ],
+        "ref_benchmark": "10Ø 2x12 NOS EQ. SPACE",
+        "max_sp_v": 200,
+        "demand": "IRC112_Cl_16_5_1_1_skin_steel"
+      },
+      "j1_j2_j3": {
+        "role": "Bottom Bulb Confining Stirrups (placed with alt. a1/a2/a3; starts after solid End Block)",
+        "zone": "taper(j3) / int_shear(j2) / mid(j1)",
+        "dias": [
+          10,
+          12
+        ],
+        "ref_benchmark": "10Ø @ 200 / 150 / 100 C/C"
+      },
+      "k1_k1a": {
+        "role": "Bottom Flange Side Long Bars (k1a in end+taper+600, k1 from taper-600 to CL -> 1200mm overlap)",
+        "zone": "k1a: 0..L_end+L_taper+600; k1: L_end+L_taper-600..CL",
+        "dias": [
+          10,
+          12,
+          16
+        ],
+        "ref_benchmark": "10Ø 2x6 NOS each"
+      },
+      "m1": {
+        "role": "Bearing-Zone 2-Layer Orthogonal Continuous Serpentine Mesh (10x10 legs, R=37.5mm hairpins, 180-deg corner hooks)",
+        "zone": "over_bearing_x_brg",
+        "dias": [
+          8,
+          10
+        ],
+        "sp_both_ways": 75,
+        "layers": "2 if Fz_brg_uls <= 3500 else 3",
+        "ref_benchmark": "8Ø 675x675mm @ 75 TYP. (2 layers above bearing)",
+        "size_mm": "min(bulb_w - 2*cover_gir, brg_plan_len + 150)"
+      }
+    },
+    "Cables_And_EndBlock_SH02_SH03": {
+      "C_cables": {
+        "ref_system": "19T13 (6 cables: C1&C2 paired at y=250mm / 400mm c/c, C3..C6 on web CL)",
+        "strand_options": [
+          "12T13",
+          "19T13",
+          "12T15.2",
+          "19T15.2"
+        ],
+        "demand": "Ap_req"
+      },
+      "SP20": {
+        "role": "Anchorage Helical Spiral behind Trumpet",
+        "dia": 20,
+        "D_sp_mm": "280 for 19T13 (anchor_plate_w + 40..60mm)",
+        "pitch_mm": 60,
+        "turns": 9,
+        "length_mm": "n_turns * pitch_mm = 540"
+      },
+      "M1": {
+        "role": "3-Layer Bursting Mesh behind Cones (with cable duct cutouts)",
+        "dias": [
+          12,
+          16
+        ],
+        "layers": 3,
+        "x_stations_from_pocket_mm": [
+          700,
+          800,
+          900
+        ],
+        "sp_mm": 90,
+        "ref_benchmark": "12Ø 750x2250mm (3 layers @ 100 c/c)",
+        "demand": "F_bst = 0.25 * P0_tot * (1 - a_anc/d_eff)"
+      },
+      "bar_1_1a": {
+        "role": "End-Face Spalling Vertical U-Bars",
+        "dias": [
+          16
+        ],
+        "demand": "0.04 * P0_tot"
+      },
+      "bar_2_2a": {
+        "role": "Horizontal U-Ties Wrapping Spirals (1300mm legs)",
+        "dias": [
+          25
+        ],
+        "ref_benchmark": "2: 25Ø 6 Nos (upper web); 2a: 25Ø 2 Nos (bottom pair)",
+        "return_len": "max(1200, 0.55*L_end_blk)"
+      },
+      "bar_3_4": {
+        "role": "End-Face Bursting/Spalling Vertical & L-Bars",
+        "dias": [
+          25
+        ]
+      },
+      "bar_5": {
+        "role": "Cable Duct Support U-Chair",
+        "dia": 10,
+        "sp_mm": 1000
+      }
+    },
+    "Deck_Slab_SH07": {
+      "d1": {
+        "role": "Top Transverse Main (2.5% camber, 100mm end hooks)",
+        "dias": [
+          12,
+          16
+        ],
+        "sp_min": 100,
+        "sp_max": 150,
+        "ref_benchmark": "12Ø @ 100 C/C",
+        "demand": "max(M_trans_hog, M_cant)"
+      },
+      "d2_d2a_d2b": {
+        "role": "Top Longitudinal Distribution + End Zone (d2a, 0.145*L) + Mid Zone (d2b, +/-0.063*L)",
+        "dias": [
+          10,
+          12
+        ],
+        "sp_min": 100,
+        "sp_max": 200,
+        "demand": "max(0.20*Ast_main, 0.0012*1000*ds)"
+      },
+      "d3": {
+        "role": "Bottom Transverse Main",
+        "dias": [
+          12,
+          16
+        ],
+        "sp_min": 100,
+        "sp_max": 150,
+        "demand": "M_trans_sag"
+      },
+      "d4_d4a": {
+        "role": "Bottom Longitudinal Distribution + Thickened End-Lip Cranked Bar",
+        "dias": [
+          10,
+          12,
+          16
+        ],
+        "drop_mm": 150
+      },
+      "d5_d5a_d6_d6a": {
+        "role": "Cantilever / Overhang & Haunch Additional Bars",
+        "dias": [
+          10,
+          12
+        ]
+      },
+      "d7_d7a": {
+        "role": "End-Lip Expansion-Joint Hairpins (400mm vertical drop / 150mm embedment between girders & over girder CL)",
+        "dias": [
+          12
+        ],
+        "sp_mm": "100..125"
+      },
+      "d8": {
+        "role": "Cantilever Free-Edge U-Bar (750mm anchorage past inner haunch corner)",
+        "dias": [
+          10,
+          12
+        ],
+        "return_mm": 750
+      },
+      "lap_zone_rule": "IRC:112 Cl. 15.2.2 — outer thirds (Lp/3 + 4*dia) at 2*St/3, middle third (Lp/3) at St"
+    },
+    "End_Cross_Girder_SH08": {
+      "c1": {
+        "role": "Top Outer Main Hogging (with 300mm 90-deg downward legs)",
+        "dias": [
+          25,
+          32
+        ],
+        "ref_benchmark": "32Ø 4 NOS",
+        "demand": "M_jack_hog"
+      },
+      "c1a": {
+        "role": "Second Top Main Layer below 32Ø Spacer (with 300mm downward legs)",
+        "dias": [
+          20,
+          25
+        ],
+        "ref_benchmark": "25Ø 4 NOS",
+        "demand": "M_jack_hog"
+      },
+      "c2": {
+        "role": "Outer Girder Cantilever-to-Diaphragm Top Dowel (300mm upward leg)",
+        "dias": [
+          20,
+          25
+        ],
+        "ref_benchmark": "25Ø 4 NOS"
+      },
+      "c5": {
+        "role": "Full-Depth 2-Leg Closed Vertical Shear Stirrups in Clear Bays",
+        "legs": "4 if xg_end_t>=450 else 2",
+        "dias": [
+          12,
+          16
+        ],
+        "ref_benchmark": "2L 12Ø @ 125 C/C",
+        "demand": "V_jack"
+      },
+      "spacer_bars": {
+        "role": "Transverse Spacer Bars between Top/Bottom Layers",
+        "dia": 32,
+        "sp_mm": 1000
+      },
+      "m2": {
+        "role": "Jacking-Pad Bursting Mesh (2 Layers at 20mm & 100mm from outer face, MS S250 IS:432 Part-I)",
+        "dias": [
+          8,
+          10
+        ],
+        "layers": 2,
+        "offsets_from_outer_face_mm": [
+          20,
+          100
+        ],
+        "demand": "T_burst = 0.25*F_jack*(1 - b_pad/b_eff)"
+      }
+    },
+    "Intermediate_Cross_Girder_SH09": {
+      "i1_i1a": {
+        "role": "Bottom Main Transverse Dist",
+        "dias": [
+          16,
+          20,
+          25
+        ],
+        "demand": "M_int_xg_sag"
+      },
+      "i2_i2c": {
+        "role": "Top Main Integral with Deck",
+        "dias": [
+          16,
+          20
+        ],
+        "demand": "M_int_xg_hog"
+      },
+      "i3_i3c": {
+        "role": "2-Legged Closed Stirrups",
+        "legs": 2,
+        "dias": [
+          10,
+          12
+        ],
+        "sp_min": 125,
+        "sp_max": 200,
+        "demand": "V_int_xg"
+      },
+      "i4_i4a": {
+        "role": "Side-Face Horizontal Bars",
+        "dias": [
+          12
+        ],
+        "max_sp_v": 200
+      },
+      "i5": {
+        "role": "Precast Web Continuity Dowels (Outer Detail 3 & Middle Detail 4)",
+        "lap_mm": 1000,
+        "sync_with": "i1/i2/i4"
+      }
+    }
+  },
+  "consultant_discrepancies_guarded_never_reproduce": [
+    "SH-10 girder half-length was 19750mm (39.5m) while Title Block stated 45.0m -> ALWAYS compute L_gir = L_exp - 2*e_end_setback from single master JSON.",
+    "SH-10 Schedule/Plan wrote 'i1' while Elevation/Sections drafted '11' -> ALWAYS emit bar-mark bubbles from the single schedule dictionary.",
+    "SH-06 Detail 'X' wrote 220mm deck slab while Sec 1-1 & 2-2 wrote 230mm -> ALWAYS pull ds from single master variable.",
+    "SH-01 wrote M45 Superstructure, SH-02/04/06 wrote M50 Precast / M40 Cast-in-situ, SH-10 wrote M40 all + Fe-415 -> ALWAYS emit concrete & steel grades from single FEA JSON across all 10 sheets.",
+    "SH-03 Mesh M1 left chain summed 665mm vs 800mm label between C1/2 and C3 -> ALWAYS derive M1 cutout pitches directly from (y_cables, d_duct) with zero arithmetic mismatch.",
+    "SH-04/06 wrote 'M40mm'/'M45mm' for clear cover and 'EXP. JOIN' / 'WAERING COAT' / 'SEPRATE' -> ALWAYS use clean template strings."
+  ],
+  "micro_cad_rules_verified_451_pngs": [
+    "Bar dots tangent to inner bend radius (R=2*dia) of enclosing stirrup — never floating or intersecting stirrup centerline.",
+    "Top precast girder concrete drawn with roughened wavy line (~6 mm amplitude) with projecting e1/e2/e3 shear loops into deck.",
+    "Mini shape-icons rendered beside bubbles d1..d3 and e1..e3 showing exact bent profile in Sections A-A..D-D.",
+    "Comb-leaders for grouped sets (g1, k1a, c1); dimension-style range arrows with open circle 'o' on representative bar and solid dot '•' at leader junction.",
+    "Double filled arrowheads (▶▶|) at cut break lines / CL OF SYMMETRY for half-span continuous distribution ranges.",
+    "45-degree inward crank curtailment ticks on terminating/starting longitudinal bars (h1, k1a, k1) in plans.",
+    "Mesh m1 (675x675 @ 75): 2 orthogonal continuous 10-leg serpentine bars with R=37.5mm 180-deg hairpins and 180-deg corner end hooks.",
+    "Stagger >=50% transverse deck & dowel laps with IRC:112 Cl. 15.2.2 transverse spacing (Lp/3 + 4*dia @ 2St/3 outer, Lp/3 @ St middle)."
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "schema_version": "2.3",
+  "updated_at": "2026-12-16",
+  "total_documents": 24,
+  "documents": [
+    {
+      "id": "composite_steel_girder_15dxf_1272img_complete_research",
+      "file": "COMPOSITE_STEEL_GIRDER_15DXF_1272IMG_COMPLETE_RESEARCH.md",
+      "title": "Composite Steel Plate Girder Bridge & Pile/Cap/Pier/Abutment — Complete 15-DXF / 1,272-Image HD Pixel-Verified Research (`v2.3`)",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "psc_gad_and_abutment_substructure_5sheets_638img_research",
+      "file": "PSC_GAD_AND_ABUTMENT_SUBSTRUCTURE_5SHEETS_638IMG_RESEARCH.md",
+      "title": "45m PSC Girder Bridge — GAD & Abutment Substructure / Foundation Complete Research (`638 / 638 Images — ZERO SKIPPED`, 2026-12-15)",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "psc_superstructure_10sheets_complete_variable_and_rebar_binding_research",
+      "file": "PSC_SUPERSTRUCTURE_10SHEETS_COMPLETE_VARIABLE_AND_REBAR_BINDING_RESEARCH.md",
+      "title": "PSC I-Girder Superstructure (10-Sheet Complete HD Pack) — Deep Visual Research, Cross-Sheet Variable Wiring (\"Joining the Wire\") & Dynamic R",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "rcc_t_girder_11dxf_1000img_complete_research",
+      "file": "RCC_T_GIRDER_11DXF_1000IMG_COMPLETE_RESEARCH.md",
+      "title": "RCC T-Girder Bridge — Complete 11-DXF / 1,000-Image HD Pixel-Verified Engineering & Rebar Research (`v2.3`)",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "bt_arch_bowstring_tied_arch",
+      "file": "bridge_types/bt_arch_bowstring_tied_arch.md",
+      "title": "Bridge Type Guide: Steel Tied / Bowstring Arch (`arch`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_box_psc_box_girder",
+      "file": "bridge_types/bt_box_psc_box_girder.md",
+      "title": "Bridge Type Guide: PSC Box Girder (`box`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_boxb_rcc_box_culvert",
+      "file": "bridge_types/bt_boxb_rcc_box_culvert.md",
+      "title": "Bridge Type Guide: RCC Multi-Cell Box Culvert / Underpass (`boxb`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_cs_cable_stayed",
+      "file": "bridge_types/bt_cs_cable_stayed.md",
+      "title": "Bridge Type Guide: Cable-Stayed Bridge (`cs`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_extra_extradosed",
+      "file": "bridge_types/bt_extra_extradosed.md",
+      "title": "Bridge Type Guide: Extradosed Bridge (`extra`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_psci_psc_igirder",
+      "file": "bridge_types/bt_psci_psc_igirder.md",
+      "title": "Bridge Type Guide: PSC I-Girder Composite (`psci`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_sbox_steel_box_girder",
+      "file": "bridge_types/bt_sbox_steel_box_girder.md",
+      "title": "Bridge Type Guide: Composite Steel Box / Tub Girder (`sbox`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_slab_rcc_solid_slab",
+      "file": "bridge_types/bt_slab_rcc_solid_slab.md",
+      "title": "Bridge Type Guide: RCC Solid Slab (`slab`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_splate_steel_plate_girder",
+      "file": "bridge_types/bt_splate_steel_plate_girder.md",
+      "title": "Bridge Type Guide: Composite Steel Plate I-Girder (`splate`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_susp_suspension",
+      "file": "bridge_types/bt_susp_suspension.md",
+      "title": "Bridge Type Guide: Suspension Bridge (`susp`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_tbeam_rcc_tbeam",
+      "file": "bridge_types/bt_tbeam_rcc_tbeam.md",
+      "title": "Bridge Type Guide: RCC T-Beam & Deck Slab (`tbeam`)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "bt_truss_steel_truss",
+      "file": "bridge_types/bt_truss_steel_truss.md",
+      "title": "Bridge Type Guide: Steel Truss Bridge (`truss`, Through & Deck)",
+      "category": "bridge_types"
+    },
+    {
+      "id": "haryana_hsr_ch27_bridge_sor_rates",
+      "file": "haryana_hsr_ch27_bridge_sor_rates.md",
+      "title": "Haryana PWD Schedule of Rates — Chapter 15 & Chapter 27 Bridge Works (`haryana_hsr_ch27`)",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "irc_05_morth_geometry_boq",
+      "file": "irc_05_morth_geometry_boq.md",
+      "title": "IRC:5-2015 Geometric Design, Hydraulic Clearances, Preliminary Sizing & MoRTH BOQ Structure",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "irc_06_2017_loads_seismic",
+      "file": "irc_06_2017_loads_seismic.md",
+      "title": "IRC:6-2017 Highway Bridge Loads, Impact, Wind & Seismic Criteria",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "irc_112_2020_concrete_psc",
+      "file": "irc_112_2020_concrete_psc.md",
+      "title": "IRC:112-2020 Code of Practice for Concrete Road Bridges (RCC & PSC)",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "irc_22_24_steel_composite",
+      "file": "irc_22_24_steel_composite.md",
+      "title": "IRC:22-2015 & IRC:24-2010 Steel & Steel-Concrete Composite Bridges",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "irc_78_83_substructure_bearings",
+      "file": "irc_78_83_substructure_bearings.md",
+      "title": "IRC:78-2014 Foundations & Substructure + IRC:83 Bridge Bearings",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "irc_sp114_is2502_sp34_rebar_detailing",
+      "file": "irc_sp114_is2502_sp34_rebar_detailing.md",
+      "title": "IRC:SP:114-2018, IS:2502, SP:34 & IRC:112-2020 — Detailed Bridge Rebar & Seismic Detailing Reference",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "jk_jammu_sor_bridge_rates",
+      "file": "jk_jammu_sor_bridge_rates.md",
+      "title": "Jammu & Kashmir PW(R&B) Jammu Schedule of Rates (JKSOR-2022/2024) — Bridge & Highway Structures Reference",
+      "category": "irc_codes_and_research"
+    }
+  ]
+}

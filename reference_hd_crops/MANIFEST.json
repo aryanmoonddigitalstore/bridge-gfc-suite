@@ -1,0 +1,134 @@
+{
+  "schema_version": "2.6.0",
+  "policy": "CURATED_CLEAN_REFERENCE_HD_CROPS_ONLY_NO_PDF_NO_DXF_NO_BLANK_TILES",
+  "max_windows_path_len": 204,
+  "total_suites": 4,
+  "total_images_kept": 3295,
+  "total_unwanted_blank_or_tiny_removed": 318,
+  "total_unwanted_pdfs_and_non_images_skipped": 54,
+  "total_size_mb": 322.9,
+  "elapsed_sec": 34.2,
+  "suites": [
+    {
+      "suite": "01_PSC_GAD_Sub",
+      "sheet_folders": 5,
+      "images_kept": 621,
+      "unwanted_blank_or_tiny_removed": 17,
+      "unwanted_non_image_pdf_json_skipped": 0,
+      "size_mb": 30.43,
+      "sheets": [
+        "01_PSC_GAD_SH-1",
+        "02_PSC_GAD_SH-2",
+        "03_Dim_Abutment",
+        "04_RF_Abutment_SH-1",
+        "05_RF_Abutment_SH-2"
+      ],
+      "skipped_samples": [
+        "02_45m_Span_PSC_Girder_GAD_SH-2/02_Sub_Crops/02_Detail_A_16_Parts/02_Detail_A_Part_09_R3C1.png (blank_ink_0.00000)",
+        "03_Dimension_Detail_of_Abutment/02_Sub_Crops/03_Section_C-C_16_Parts/03_Section_C-C_Part_05_R2C1.png (blank_ink_0.00000)",
+        "04_RF_Detail_of_Abutment_SH-1/02_Sub_Crops/01_Section_A-A_16_Parts/01_Section_A-A_Part_04_R1C4.png (blank_ink_0.00000)",
+        "04_RF_Detail_of_Abutment_SH-1/02_Sub_Crops/06_Detail_1_16_Parts/06_Detail_1_Part_01_R1C1.png (blank_ink_0.00000)",
+        "04_RF_Detail_of_Abutment_SH-1/02_Sub_Crops/08_Section_I-I_8_Parts/08_Section_I-I_Part_08_R2C4.png (blank_ink_0.00002)",
+        "05_RF_Detail_of_Abutment_SH-2/02_Sub_Crops/01_Elevation_Reinf_Detail_of_Return_Wall_16_Parts/01_Elevation_Reinf_Detail_of_Return_Wall_Part_01_R1C1.png (blank_ink_0.00000)",
+        "05_RF_Detail_of_Abutment_SH-2/02_Sub_Crops/03_Section_G-G_16_Parts/03_Section_G-G_Part_01_R1C1.png (blank_ink_0.00000)",
+        "05_RF_Detail_of_Abutment_SH-2/02_Sub_Crops/03_Section_G-G_16_Parts/03_Section_G-G_Part_05_R2C1.png (blank_ink_0.00000)"
+      ]
+    },
+    {
+      "suite": "02_PSC_Sup",
+      "sheet_folders": 10,
+      "images_kept": 443,
+      "unwanted_blank_or_tiny_removed": 8,
+      "unwanted_non_image_pdf_json_skipped": 0,
+      "size_mb": 62.39,
+      "sheets": [
+        "01_BEARING_FORCE",
+        "02_CABLE_PROFILE_SH-1",
+        "03_CABLE_PROFILE_SH-2",
+        "04_Dim_LGirder",
+        "05_Dim_Sup_SH-1",
+        "06_Dim_Sup_SH-2",
+        "07_RF_DECK_SLAB",
+        "08_RF_EndXG",
+        "09_RF_IntXG",
+        "10_RF_L-GIRDER"
+      ],
+      "skipped_samples": [
+        "03_CABLE_PROFILE_SH-2/06_Typical_Detail_of_Supporting_Arrangement_for_Cables/Typical_Detail_of_Supporting_Arrangement_for_Cables_Part_01_Top_Left.jpg (blank_ink_0.00000)",
+        "04_DIMENSION_DETAIL_OF_LONGITUDINAL_GIRDER/04_Section_3-3/Section_3-3_Part_02_Top_Right.jpg (blank_ink_0.00014)",
+        "04_DIMENSION_DETAIL_OF_LONGITUDINAL_GIRDER/04_Section_3-3/Section_3-3_Part_08_Bottom_Right.jpg (blank_ink_0.00000)",
+        "04_DIMENSION_DETAIL_OF_LONGITUDINAL_GIRDER/05_Section_4-4/Section_4-4_Part_02_Top_Right.jpg (blank_ink_0.00014)",
+        "04_DIMENSION_DETAIL_OF_LONGITUDINAL_GIRDER/05_Section_4-4/Section_4-4_Part_08_Bottom_Right.jpg (blank_ink_0.00000)",
+        "06_DIMENSION_DETAIL_OF_SUPERSTRUCTURE_SH-2/01_Section_1-1/Section_1-1_Part_05_Bottom_Left.jpg (blank_ink_0.00000)",
+        "06_DIMENSION_DETAIL_OF_SUPERSTRUCTURE_SH-2/02_Section_2-2/Section_2-2_Part_05_Bottom_Left.jpg (blank_ink_0.00000)",
+        "09_RF_DETAILS_OF_INTERMEDIATE_CROSS_GIRDER/03_Detail_3/Detail_3_Part_08_Bottom_Right.jpg (blank_ink_0.00000)"
+      ]
+    },
+    {
+      "suite": "03_RCC_TGirder",
+      "sheet_folders": 11,
+      "images_kept": 1082,
+      "unwanted_blank_or_tiny_removed": 25,
+      "unwanted_non_image_pdf_json_skipped": 23,
+      "size_mb": 120.79,
+      "sheets": [
+        "01_001_GAD",
+        "02_002_Dim_Det",
+        "03_003_RF_Det",
+        "04_004_Girder_with_Lifting",
+        "05_005_Cross_Girder",
+        "06_006_Deck_Slab",
+        "07_007_Bearing_Pedestal_De",
+        "08_GAD_Plan_and_Elevation",
+        "09_GAD_Plan_and_Elevation",
+        "10_GAD_Plan_and_Elevation",
+        "11_GAD_Plan_and_Elevations"
+      ],
+      "skipped_samples": [
+        "02_002_Dimension_Details/03_Views_And_SubCrops/P02_V01_UMID_SECTION_OF_GIRDER/16x_SubCrops/P02_V01_UMID_SECTION_OF_GIRDER_sub16_R4C4.jpg (blank_ink_0.00000)",
+        "02_002_Dimension_Details/03_Views_And_SubCrops/P02_V02_UEND_SECTION_OF_GIRDER/16x_SubCrops/P02_V02_UEND_SECTION_OF_GIRDER_sub16_R4C4.jpg (blank_ink_0.00000)",
+        "03_003_Reinforcement_Details/03_Views_And_SubCrops/P02_V02_View_02/8x_SubCrops/P02_V02_View_02_sub01_R1C1.jpg (tiny_subcrop_strip)",
+        "03_003_Reinforcement_Details/03_Views_And_SubCrops/P02_V02_View_02/8x_SubCrops/P02_V02_View_02_sub02_R1C2.jpg (tiny_subcrop_strip)",
+        "03_003_Reinforcement_Details/03_Views_And_SubCrops/P02_V02_View_02/8x_SubCrops/P02_V02_View_02_sub03_R1C3.jpg (tiny_subcrop_strip)",
+        "03_003_Reinforcement_Details/03_Views_And_SubCrops/P02_V02_View_02/8x_SubCrops/P02_V02_View_02_sub04_R1C4.jpg (tiny_subcrop_strip)",
+        "03_003_Reinforcement_Details/03_Views_And_SubCrops/P02_V02_View_02/8x_SubCrops/P02_V02_View_02_sub05_R2C1.jpg (tiny_subcrop_strip)",
+        "03_003_Reinforcement_Details/03_Views_And_SubCrops/P02_V02_View_02/8x_SubCrops/P02_V02_View_02_sub06_R2C2.jpg (tiny_subcrop_strip)"
+      ]
+    },
+    {
+      "suite": "04_Composite_Steel",
+      "sheet_folders": 15,
+      "images_kept": 1149,
+      "unwanted_blank_or_tiny_removed": 268,
+      "unwanted_non_image_pdf_json_skipped": 31,
+      "size_mb": 109.29,
+      "sheets": [
+        "01_01_REF_GAD_COMPOSITE_BR",
+        "02_01_Deck_Slab",
+        "03_02_REF_GAD_SECTION1",
+        "04_04_REF_TOP_PLAN_OF_PROP",
+        "05_05_REF_FOUNDATION_PLAN",
+        "06_06_REF_PCap_ABUTMENT1",
+        "07_08_REF_PCap_ABUTMENT3",
+        "08_09_REF_PCap_ABUTMENT4",
+        "09_10_REF_PCap_ABUTMENT5",
+        "10_11_REF_PCap_ABUTMENT6",
+        "11_12_REF_PCap_PIER1",
+        "12_13_REF_PCap_PIER2",
+        "13_14_REF_PCap_PIER3",
+        "14_15_REF_PCap_PIER4",
+        "15_16_REF_PCap_PIER5"
+      ],
+      "skipped_samples": [
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/02_Full_Sheet_HD_Images/Page01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR_FULL_300DPI.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub01_R1C1.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub02_R1C2.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub03_R1C3.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub04_R1C4.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub05_R2C1.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub06_R2C2.jpg (blank_ink_0.00000)",
+        "01_01_ASTRA_IRC_GENERAL_ARRANGEMENT_OF_COMPOSITE_BR/03_Views_And_SubCrops/P01_V01_View_01/16x_SubCrops/P01_V01_View_01_sub07_R2C3.jpg (blank_ink_0.00000)"
+      ]
+    }
+  ]
+}

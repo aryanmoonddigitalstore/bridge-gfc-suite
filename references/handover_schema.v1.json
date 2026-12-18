@@ -1,0 +1,528 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aakalaninfra.com/schemas/design-line-smart-bridge/handover_schema.v1.json",
+  "title": "Design Line Smart Bridge v2 -> CAD Drawing Studio Handover Contract (v1.1)",
+  "description": "Canonical, machine-readable JSON handover contract exported by design-line-smart-bridge-v2 (POST /api/midas/steel-report/json) and consumed by bridge-drawing-version-2 (both deterministic handoverBindings and AI template synthesis). Units: geometry_3d in metres (m), steel areas in mm^2 or mm^2/m, forces in kN, moments in kN.m, angles in degrees.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "steel_requirement_report",
+    "geometry_3d"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "design-line-smart-bridge-v7.0-external-drawing-handover",
+      "description": "Strict envelope contract identifier. Additive optional fields may be introduced without breaking this version."
+    },
+    "steel_requirement_report": {
+      "type": "object",
+      "required": [
+        "engine_mode",
+        "project_name",
+        "bridge_summary",
+        "all_pass",
+        "worst_dc",
+        "bearing_reactions",
+        "substructure_reactions",
+        "section_steel_requirements",
+        "component_steel_zone_guides"
+      ],
+      "properties": {
+        "engine_mode": {
+          "type": "string",
+          "enum": ["standalone_irc_fea", "live_midas_civil_nx"]
+        },
+        "engine_label": { "type": "string" },
+        "generated_at": { "type": "string" },
+        "project_name": { "type": "string" },
+        "all_pass": { "type": "boolean" },
+        "worst_dc": { "type": "number" },
+        "bridge_summary": {
+          "type": "object",
+          "required": [
+            "bridge_type",
+            "is_mixed_bridge",
+            "is_continuous",
+            "num_spans",
+            "span_lengths_m",
+            "span_types",
+            "total_length_m",
+            "overall_width_m",
+            "carriageway_m",
+            "rebar_grade",
+            "seismic_zone"
+          ],
+          "properties": {
+            "bridge_type": { "type": "string" },
+            "is_mixed_bridge": { "type": "boolean" },
+            "is_heterogeneous_bridge": { "type": "boolean" },
+            "is_continuous": { "type": "boolean" },
+            "num_spans": { "type": "integer", "minimum": 1 },
+            "span_lengths_m": {
+              "type": "array",
+              "items": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "span_types": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "SLAB",
+                  "VSLAB",
+                  "TBEAM",
+                  "PSCI",
+                  "BOX",
+                  "BOXB",
+                  "SPLATE",
+                  "SBOX",
+                  "TRUSS",
+                  "ARCH",
+                  "CS",
+                  "EXTRA",
+                  "SUSP"
+                ]
+              }
+            },
+            "total_length_m": { "type": "number" },
+            "overall_width_m": { "type": "number" },
+            "carriageway_m": { "type": "number" },
+            "skew_deg": { "type": "number" },
+            "concrete_grades": { "type": "string" },
+            "rebar_grade": { "type": "string" },
+            "structural_steel_grade": { "type": "string" },
+            "seismic_zone": { "type": "string" },
+            "soil_sbc_kpa": { "type": "number" }
+          }
+        },
+        "vertical_levels_matrix": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "support": { "type": "string" },
+              "chainage_m": { "type": "number" },
+              "frl_m": { "type": ["number", "string", "null"] },
+              "soffit_rl_m": { "type": ["number", "string", "null"] },
+              "bearing_seat_rl_m": { "type": ["number", "string", "null"] },
+              "gl_m": { "type": ["number", "string", "null"] },
+              "hfl_rl_m": { "type": ["number", "string", "null"] },
+              "scour_rl_m": { "type": ["number", "string", "null"] },
+              "fnd_top_rl_m": { "type": ["number", "string", "null"] },
+              "founding_toe_rl_m": { "type": ["number", "string", "null"] },
+              "freeboard_m": { "type": ["number", "string", "null"] }
+            }
+          }
+        },
+        "component_dimensions_3d": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": { "type": "string" },
+              "component": { "type": "string" },
+              "dimensions": { "type": "string" },
+              "material": { "type": "string" },
+              "notes": { "type": "string" }
+            }
+          }
+        },
+        "bearing_reactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "support",
+              "span_side",
+              "bridge_type",
+              "num_bearings",
+              "Fz_DL_kN",
+              "Fz_SIDL_kN",
+              "Fz_LL_kN",
+              "Fz_ULS_max_kN",
+              "Fz_ULS_min_kN",
+              "Fx_long_kN",
+              "Fy_trans_kN"
+            ],
+            "properties": {
+              "support": { "type": "string" },
+              "span_side": { "type": "string" },
+              "bridge_type": { "type": "string" },
+              "num_bearings": { "type": "integer" },
+              "Fz_DL_kN": { "type": "number" },
+              "Fz_SIDL_kN": { "type": "number" },
+              "Fz_LL_kN": { "type": "number" },
+              "Fz_ULS_max_kN": { "type": "number" },
+              "Fz_ULS_min_kN": { "type": "number" },
+              "Fx_long_kN": { "type": "number" },
+              "Fy_trans_kN": { "type": "number" },
+              "total_line_ULS_kN": { "type": "number" },
+              "uplift_check": { "type": "string" },
+              "governing_combo": { "type": "string" },
+              "dc": { "type": "number" },
+              "status": { "type": "string" }
+            }
+          }
+        },
+        "substructure_reactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "support": { "type": "string" },
+              "foundation_type": { "type": "string" },
+              "Fz_ULS_kN": { "type": "number" },
+              "Fx_ULS_kN": { "type": "number" },
+              "Fy_ULS_kN": { "type": "number" },
+              "My_base_kNm": { "type": "number" },
+              "Mx_base_kNm": { "type": "number" },
+              "foundation_reaction_summary": { "type": "string" },
+              "dc": { "type": "number" },
+              "status": { "type": "string" }
+            }
+          }
+        },
+        "section_steel_requirements": {
+          "type": "array",
+          "description": "Numeric station-by-station reinforcement / steel area demands for deterministic rebar auto-sizing and compliance verification.",
+          "items": {
+            "type": "object",
+            "required": [
+              "component",
+              "station",
+              "material_type",
+              "Mu_kNm",
+              "Vu_kN",
+              "Ast_req",
+              "Ast_min",
+              "Ast_unit",
+              "Asv_s_req_mm2_m",
+              "dc",
+              "status"
+            ],
+            "properties": {
+              "span_index": { "type": ["integer", "null"] },
+              "component": { "type": "string" },
+              "station": { "type": "string" },
+              "x_m": { "type": ["number", "null"] },
+              "material_type": {
+                "type": "string",
+                "enum": ["RCC", "PSC", "Structural Steel", "Composite"]
+              },
+              "section_size": { "type": "string" },
+              "governing_combo": { "type": "string" },
+              "Mu_kNm": { "type": "number" },
+              "Vu_kN": { "type": "number" },
+              "Tu_kNm": { "type": "number" },
+              "Pu_kN": { "type": "number" },
+              "M_sls_kNm": { "type": "number" },
+              "Ast_req": { "type": "number" },
+              "Asc_req": { "type": "number" },
+              "Ast_min": { "type": "number" },
+              "Ast_unit": { "type": "string" },
+              "Asv_s_req_mm2_m": { "type": "number" },
+              "pt_strands": { "type": ["string", "null"] },
+              "steel_note": { "type": "string" },
+              "suggested_bars": { "type": "string" },
+              "dc": { "type": "number" },
+              "status": { "type": "string" },
+              "explanation": { "type": "string" }
+            }
+          }
+        },
+        "component_steel_zone_guides": {
+          "type": "array",
+          "description": "Semantic Z1-Z5 steel area placement guides with inline 2D cross-section SVG per distinct bridge part (zero invented bar diameters).",
+          "items": {
+            "type": "object",
+            "required": ["part_id", "part_name", "category", "material", "dimensions_mm", "zones"],
+            "properties": {
+              "part_id": { "type": "string" },
+              "part_name": { "type": "string" },
+              "category": { "type": "string" },
+              "material": { "type": "string" },
+              "dimensions_mm": { "type": "string" },
+              "svg": { "type": "string" },
+              "zones": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["zone", "location", "area_required", "area_min", "plain_english", "irc_clause"],
+                  "properties": {
+                    "zone": { "type": "string", "enum": ["Z1", "Z2", "Z3", "Z4", "Z5"] },
+                    "color": { "type": "string" },
+                    "location": { "type": "string" },
+                    "area_required": { "type": "string" },
+                    "area_min": { "type": "string" },
+                    "plain_english": { "type": "string" },
+                    "irc_clause": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fea_3d_results": {
+          "type": "object",
+          "properties": {
+            "segment_mesh_audit": {
+              "type": "object",
+              "properties": {
+                "longitudinal_stations_norm": {
+                  "type": "array",
+                  "items": { "type": "number" }
+                },
+                "twin_bearing_ecc_m": { "type": "number" },
+                "thermal_conc_deltaT_C": { "type": "number" },
+                "thermal_steel_deltaT_C": { "type": "number" },
+                "spans": { "type": "array" },
+                "substructure": { "type": "array" }
+              }
+            },
+            "transition_pier_audit": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pier_name": { "type": "string" },
+                  "is_transition": { "type": "boolean" },
+                  "is_continuous": { "type": "boolean" },
+                  "left_span_label": { "type": "string" },
+                  "right_span_label": { "type": "string" },
+                  "left_type": { "type": "string" },
+                  "right_type": { "type": "string" },
+                  "e_pier_m": { "type": "number" },
+                  "step_drop_mm": { "type": "number" },
+                  "is_stepped_cap": { "type": "boolean" },
+                  "R_left_dl_kN": { "type": "number" },
+                  "R_right_dl_kN": { "type": "number" },
+                  "R_left_uls_kN": { "type": "number" },
+                  "R_right_uls_kN": { "type": "number" },
+                  "M_unbal_dl_kNm": { "type": "number" },
+                  "M_unbal_uls_kNm": { "type": "number" },
+                  "brg_left": { "type": "string" },
+                  "brg_right": { "type": "string" },
+                  "brg_stiffness_mismatch": { "type": "boolean" },
+                  "thermal_exp_left_mm": { "type": "number" },
+                  "thermal_exp_right_mm": { "type": "number" },
+                  "joint_thermal_total_mm": { "type": "number" },
+                  "thermal_shear_kN": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "geometry_3d": {
+      "type": "object",
+      "description": "Exact physical concrete & structural steel 3D dimensions in metres (multiply by 1000 for CAD mm).",
+      "properties": {
+        "deck": {
+          "type": "object",
+          "properties": {
+            "overall_width_m": { "type": "number" },
+            "skew_support_width_m": { "type": "number" },
+            "carriageway_width_m": { "type": "number" },
+            "lanes": { "type": "integer" },
+            "footpath_count": { "type": "integer" },
+            "footpath_width_m": { "type": "number" },
+            "crash_barrier_w_m": { "type": "number" },
+            "crash_barrier_h_m": { "type": "number" },
+            "slab_thk_m": { "type": "number" },
+            "wearing_coat_m": { "type": "number" },
+            "D_super_m": { "type": "number" }
+          }
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "L_c2c_m": { "type": "number" },
+              "L_eff_brg_m": { "type": "number" },
+              "L_girder_m": { "type": "number" },
+              "frl_start_m": { "type": "number" },
+              "frl_end_m": { "type": "number" },
+              "D_total_m": { "type": "number" },
+              "ds_m": { "type": "number" },
+              "nG": { "type": "integer" },
+              "sp": { "type": "number" },
+              "girder_y_m": { "type": "array", "items": { "type": "number" } },
+              "bearing_y_m": { "type": "array", "items": { "type": "number" } },
+              "bw_m": { "type": "number" },
+              "bulb_w_m": { "type": "number" },
+              "bulb_h_m": { "type": "number" },
+              "bulb_splay_h_m": { "type": "number" },
+              "brg_type": { "type": "string" },
+              "brg_h_m": { "type": "number" },
+              "n_int_diaph": { "type": "integer" }
+            }
+          }
+        },
+        "tbeam_girder": {
+          "type": "object",
+          "properties": {
+            "num_girders": { "type": "integer" },
+            "girder_spacing_m": { "type": "number" },
+            "cantilever_overhang_m": { "type": "number" },
+            "web_bw_m": { "type": "number" },
+            "bulb_w_m": { "type": "number" },
+            "bulb_h_m": { "type": "number" },
+            "bulb_splay_h_m": { "type": "number" },
+            "haunch_w_m": { "type": "number" },
+            "haunch_h_m": { "type": "number" },
+            "end_xg_bw_m": { "type": "number" },
+            "int_xg_bw_m": { "type": "number" }
+          }
+        },
+        "steel_spec": {
+          "type": "object",
+          "properties": {
+            "bft_m": { "type": "number" },
+            "tft_m": { "type": "number" },
+            "bfb_m": { "type": "number" },
+            "tfb_m": { "type": "number" },
+            "tw_m": { "type": "number" },
+            "hw_m": { "type": "number" }
+          }
+        },
+        "psc_box_spec": {
+          "type": "object",
+          "properties": {
+            "w_top_box_m": { "type": "number" },
+            "w_bot_box_m": { "type": "number" },
+            "top_slab_m": { "type": "number" },
+            "bot_slab_m": { "type": "number" },
+            "web_thk_m": { "type": "number" },
+            "webs": { "type": "integer" }
+          }
+        },
+        "box_culvert_spec": {
+          "type": "object",
+          "properties": {
+            "n_cells": { "type": "integer" },
+            "Lc_m": { "type": "number" },
+            "Hc_m": { "type": "number" },
+            "ts_m": { "type": "number" },
+            "tb_m": { "type": "number" },
+            "tw_m": { "type": "number" },
+            "cover_m": { "type": "number" }
+          }
+        },
+        "bearings": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string" },
+            "brg_w_m": { "type": "number" },
+            "brg_l_m": { "type": "number" },
+            "brg_h_m": { "type": "number" },
+            "ped_w_m": { "type": "number" },
+            "ped_l_m": { "type": "number" },
+            "ped_h_m": { "type": "number" },
+            "pier_twin_offset_m": { "type": "number" },
+            "ej_gap_m": { "type": "number" }
+          }
+        },
+        "piers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "pier_type": { "type": "string" },
+              "n_cols": { "type": "integer" },
+              "col_dia_m": { "type": "number" },
+              "shaft_h_m": { "type": "number" },
+              "cap_w_long_m": { "type": "number" },
+              "cap_l_trans_m": { "type": "number" },
+              "cap_h_m": { "type": "number" },
+              "is_transition_pier": { "type": "boolean" },
+              "is_stepped_cap": { "type": "boolean" },
+              "cap_step_m": { "type": "number" },
+              "z_cap_top_left_m": { "type": "number" },
+              "z_cap_top_right_m": { "type": "number" },
+              "foundation": { "type": "object" }
+            }
+          }
+        },
+        "abutments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "abutment_type": { "type": "string" },
+              "stem_thk_m": { "type": "number" },
+              "stem_h_m": { "type": "number" },
+              "seat_width_trans_m": { "type": "number" },
+              "cap_h_m": { "type": "number" },
+              "dirt_wall_thk_m": { "type": "number" },
+              "dirt_wall_h_m": { "type": "number" },
+              "return_wall_len_m": { "type": "number" },
+              "approach_slab_len_m": { "type": "number" },
+              "approach_slab_thk_m": { "type": "number" },
+              "foundation": { "type": "object" }
+            }
+          }
+        },
+        "hydraulics_site": {
+          "type": "object",
+          "properties": {
+            "is_river": { "type": "boolean" },
+            "hfl_rl_m": { "type": "number" },
+            "design_hfl_rl_m": { "type": "number" },
+            "lwl_rl_m": { "type": "number" },
+            "deepest_bed_rl_m": { "type": "number" },
+            "pier_scour_rl_m": { "type": "number" },
+            "abut_scour_rl_m": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  "x-handover-binding-dictionary": {
+    "description": "Canonical alias roots available inside DeclarativeBridgeTemplate.handoverBindings expressions in bridge-drawing-version-2 (evaluated deterministically with zero AI).",
+    "roots": {
+      "span": "geometry_3d.spans[spanIdx] (L_c2c_m, L_eff_brg_m, L_girder_m, D_total_m, ds_m, nG, sp, bw_m, bulb_w_m, bulb_h_m, bulb_splay_h_m, brg_h_m, n_int_diaph)",
+      "deck": "geometry_3d.deck (overall_width_m, carriageway_width_m, lanes, footpath_count, footpath_width_m, crash_barrier_w_m, crash_barrier_h_m, slab_thk_m, wearing_coat_m, D_super_m)",
+      "tbeam_girder": "geometry_3d.tbeam_girder (num_girders, girder_spacing_m, cantilever_overhang_m, web_bw_m, bulb_w_m, bulb_h_m, bulb_splay_h_m, haunch_w_m, haunch_h_m, end_xg_bw_m, int_xg_bw_m)",
+      "steel_spec": "geometry_3d.steel_spec (bft_m, tft_m, bfb_m, tfb_m, tw_m, hw_m)",
+      "psc_box_spec": "geometry_3d.psc_box_spec (w_top_box_m, w_bot_box_m, top_slab_m, bot_slab_m, web_thk_m, webs)",
+      "box_culvert_spec": "geometry_3d.box_culvert_spec (n_cells, Lc_m, Hc_m, ts_m, tb_m, tw_m, cover_m)",
+      "bearings": "geometry_3d.bearings (brg_w_m, brg_l_m, brg_h_m, ped_w_m, ped_l_m, ped_h_m, pier_twin_offset_m, ej_gap_m)",
+      "pier": "geometry_3d.piers[pierIdx] (n_cols, col_dia_m, shaft_h_m, cap_w_long_m, cap_l_trans_m, cap_h_m, is_stepped_cap, cap_step_m, foundation.*)",
+      "abutment": "geometry_3d.abutments[abutIdx] (stem_thk_m, stem_h_m, seat_width_trans_m, cap_h_m, dirt_wall_thk_m, dirt_wall_h_m, return_wall_len_m, approach_slab_len_m, approach_slab_thk_m, foundation.*)",
+      "transition_pier": "steel_requirement_report.fea_3d_results.transition_pier_audit[pierIdx] (e_pier_m, step_drop_mm, is_stepped_cap, R_left_uls_kN, R_right_uls_kN, M_unbal_uls_kNm, joint_thermal_total_mm)",
+      "summary": "steel_requirement_report.bridge_summary (num_spans, total_length_m, overall_width_m, carriageway_m, skew_deg, soil_sbc_kpa)",
+      "section": "Filtered row(s) from steel_requirement_report.section_steel_requirements for active span_index/component (Ast_req, Asc_req, Ast_min, Asv_s_req_mm2_m, Mu_kNm, Vu_kN, Pu_kN)",
+      "zone": "Semantic zone demand parsed from component_steel_zone_guides / section_steel_requirements (Z1..Z5: ast_req_mm2, asv_s_mm2_m, ast_min_mm2)"
+    },
+    "supported_binding_modes": [
+      "expr",
+      "autoMainBarDia",
+      "autoMainBarCount",
+      "autoSlabDia",
+      "autoSlabSpacing",
+      "autoStirrupDia",
+      "autoStirrupSpacing",
+      "autoPtStrands"
+    ],
+    "supported_component_scopes": [
+      "superstructure",
+      "deck_slab",
+      "cross_girder",
+      "pier_cap",
+      "pier_cap_stepped",
+      "pier_shaft",
+      "abutment",
+      "pile_cap",
+      "open_footing",
+      "bored_pile",
+      "well_caisson",
+      "gad",
+      "box_culvert"
+    ]
+  }
+}

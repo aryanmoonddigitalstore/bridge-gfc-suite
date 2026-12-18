@@ -1,0 +1,1374 @@
+{
+  "schema_version": "2.6",
+  "policy": "CODES_ONLY_NEVER_STORE_PNG_OR_DXF_OR_PDF",
+  "updated_at": "2026-12-16",
+  "entries": [
+    {
+      "code_id": "run_v2_complete_suite_v23",
+      "title": "Master Single-Command GFC Suite Orchestrator & 4-Gate Bidirectional QA Verifier (v2.3)",
+      "code_path": "scripts/run_v2_complete_suite.py",
+      "entry_point": "run_complete_suite(handover_json, out_root, paper='A1')",
+      "view_types": [
+        "ALL_GFC_SHEETS",
+        "DESIGN_REPORT",
+        "BOQ_ESTIMATE",
+        "4_GATE_QA"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "handover_json",
+        "out_root",
+        "paper",
+        "style_id",
+        "sor_name",
+        "combine_spec"
+      ],
+      "cad_features": [
+        "End-to-end Handover ZIP/JSON -> 01_Components -> 02_Combined_GFC_Sheets -> 03_Design_Report -> 04_Estimate_BOQ -> 05_QA_Report",
+        "Enforces 0 DXF errors, 0 loose LINEs, 0 outlawed ACI 2, 100% two-way View<->BBS mark parity, and 100% BBS==Report==BOQ tonnage sync"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "4/4 QA Gates PASS + 350 DPI 8x Subcrop Visual Audit PASS"
+    },
+    {
+      "code_id": "gad_elevation_only_v21",
+      "title": "Full-Sheet GAD Longitudinal Elevation-Only (TRUE 1:1 mm + Live <> Dims + 3D Shape Parity)",
+      "code_path": "scripts/build_gad_elevation_only.py",
+      "entry_point": "generate_gad_elevation_sheet(input_path, out_dir, paper='A1')",
+      "view_types": [
+        "GAD_ELEVATION_ONLY"
+      ],
+      "bridge_types": [
+        "PSCI",
+        "TBEAM",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "MIXED"
+      ],
+      "key_variables": [
+        "span_lengths_m",
+        "span_types",
+        "component_shapes",
+        "ej_gap_abut_m",
+        "pile_edge_overhang_mm",
+        "frl_m",
+        "hfl_m",
+        "gl_m",
+        "scour_pier_m",
+        "piers",
+        "abutments"
+      ],
+      "cad_features": [
+        "TRUE 1:1 mm Model Space (DIST/DIMLINEAR measure exact real mm)",
+        "Named DimStyle DL_DIM_<sc> with DIMSCALE=sc, DIMLFAC=1.0, DIMTMOVE=2, live <> associative dims",
+        "ISO A1 Paper Space Layout A1_1TO<sc> with locked Viewport",
+        "100% 3D <-> 2D component shape parity (curved/chamfered caps, 45-deg corbel, pier collar, sloped wings, 3-zone PSC end blocks)",
+        "Exact 40-60 mm IRC expansion joint + IRC:78 150+D/2 pile cap overhang verified & dimensioned"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "0 DXF errors, 1:1 mm ezdxf measurement audit PASS, Vision Audit Dark & White PASS"
+    },
+    {
+      "code_id": "cad_primitives_v23",
+      "title": "Core 1:1 mm FloatingView CAD Primitives, Live <> DimStyle Engine & Dual-Contrast DXF/LSP Writer",
+      "code_path": "components_lib/cad_primitives.py",
+      "entry_point": "FloatingView, init_dxf_doc, ensure_scale_dimstyle, emit_view_to_dxf_and_lsp, render_dxf_dark_and_white",
+      "view_types": [
+        "ALL"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "scale_denom",
+        "is_model_1to1",
+        "paper_h",
+        "layer",
+        "dimtmove",
+        "dimlfac"
+      ],
+      "cad_features": [
+        "TRUE 1:1 mm & legacy paper-scale dual support with automatic live <> dimension tokens",
+        "Continuous filleted polylines, 135-deg closed seismic stirrups, helical spirals, IS:2502 range arrows & bubbles",
+        "ASCII-safe dxf_clean_txt() preventing txt.shx Unicode tofu",
+        "Dual-contrast ACI 7 / ACI 150 layers, $LWDISPLAY=0, OSNAP-safe AutoLISP emitter"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "comp_gad_views_v23",
+      "title": "Modular GAD Multi-View Generator (Elevation + Plan + Typical Section)",
+      "code_path": "components_lib/comp_gad_views.py",
+      "entry_point": "build_component(norm, comp_entry)",
+      "view_types": [
+        "GAD_ELEVATION",
+        "GAD_PLAN",
+        "GAD_SECTION"
+      ],
+      "bridge_types": [
+        "PSCI",
+        "TBEAM",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "BOXB",
+        "MIXED"
+      ],
+      "key_variables": [
+        "spans",
+        "deck",
+        "piers",
+        "abutments",
+        "hydraulics_site"
+      ],
+      "cad_features": [
+        "Sheet-independent 1:1 mm FloatingViews ready for dynamic sheet composer"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "comp_superstructure_v23",
+      "title": "Superstructure Cross-Section & Longitudinal Rebar / Steel Plate Girder Builder",
+      "code_path": "components_lib/comp_superstructure.py",
+      "entry_point": "build_component(norm, comp_entry)",
+      "view_types": [
+        "GIRDER_XSEC",
+        "GIRDER_LONG_REBAR",
+        "STEEL_PLATE_GIRDER",
+        "BOX_CULVERT_BARREL"
+      ],
+      "bridge_types": [
+        "PSCI",
+        "TBEAM",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "BOXB"
+      ],
+      "key_variables": [
+        "Ast_req",
+        "Asv_s",
+        "Ap_req",
+        "D_total_m",
+        "bw_m",
+        "bulb_w_m",
+        "bulb_h_m",
+        "nG",
+        "sp"
+      ],
+      "cad_features": [
+        "Auto-sizes Fe500D/Fe550D rebar from FEA Ast_req & Asv/s, IS:2502 BBS sync"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "comp_deck_diaphragm_bearings_v23",
+      "title": "Deck Slab, Crash Barrier, Cross-Diaphragm & IRC:83 Bearing Pedestal Detailing Builder",
+      "code_path": "components_lib/comp_deck_diaphragm_bearings.py",
+      "entry_point": "build_component(norm, comp_entry)",
+      "view_types": [
+        "DECK_SLAB_REBAR",
+        "DIAPHRAGM_REBAR",
+        "BEARING_PEDESTAL"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "ds_m",
+        "overall_width_m",
+        "carriageway_width_m",
+        "Fz_ULS_max_kN",
+        "Fx_long_kN"
+      ],
+      "cad_features": [
+        "Deck top/bottom mat, NJ crash barrier cage, bearing pedestal burst mesh"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "comp_substructure_v23",
+      "title": "Pier, Stepped Transition Pier Cap, Abutment Stem & Return Wing Wall Detailing Builder",
+      "code_path": "components_lib/comp_substructure.py",
+      "entry_point": "build_component(norm, comp_entry)",
+      "view_types": [
+        "PIER_ELEV_REBAR",
+        "PIER_CAP_XSEC",
+        "ABUTMENT_REBAR"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "col_dia_m",
+        "n_cols",
+        "shaft_h_m",
+        "cap_w_long_m",
+        "cap_h_m",
+        "is_stepped_cap",
+        "stem_thk_m"
+      ],
+      "cad_features": [
+        "Supports stepped dual-seat transition pier caps, seismic confining ties, abutment dirt wall & bracket"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "comp_foundations_v23",
+      "title": "Pile Cap (IRC:78 3.0D & 150+D/2), Bored Pile Shaft, Open Footing & Well Caisson Detailing Builder",
+      "code_path": "components_lib/comp_foundations.py",
+      "entry_point": "build_component(norm, comp_entry)",
+      "view_types": [
+        "PILE_CAP_PLAN_SEC",
+        "BORED_PILE_REBAR",
+        "OPEN_FOOTING_REBAR",
+        "WELL_CAISSON"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "Dp",
+        "n_long",
+        "n_trans",
+        "pitch_long_m",
+        "cap_w_long_m",
+        "cap_l_trans_m",
+        "cap_h_m",
+        "pile_len_m"
+      ],
+      "cad_features": [
+        "Separates Pier vs Abutment pile caps & pile shaft rebar cleanly, 75 mm embedment & cover"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "component_sheet_composer_v23",
+      "title": "Dynamic ISO A1/A3 Sheet Composer + Vector IS:2502 BBS Table Engine",
+      "code_path": "scripts/component_sheet_composer.py",
+      "entry_point": "compose_all_components_and_sheets(norm, out_dir)",
+      "view_types": [
+        "SINGLE_COMPONENT_SHEET",
+        "COMBINED_MULTI_VIEW_SHEET"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "paper",
+        "views",
+        "bbs_rows",
+        "project_meta"
+      ],
+      "cad_features": [
+        "Auto-fits FloatingViews onto ISO A1/A3 with vector BBS table and titleblock"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "v2.3 324-Subcrop Visual Audit + 4/4 Bidirectional QA Gates PASS"
+    },
+    {
+      "code_id": "render_3d_model_view_v21",
+      "title": "On-Demand 3D Model View Taker & Individual Component 4-View X-Ray Shape Inspector",
+      "code_path": "scripts/render_3d_model_view.py",
+      "entry_point": "render_view_from_obj, inspect_individual_component",
+      "view_types": [
+        "3D_INSPECTION",
+        "COMPONENT_4VIEW_XRAY"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "input_path",
+        "focus",
+        "preset",
+        "elev",
+        "azim"
+      ],
+      "cad_features": [
+        "Reads Handover ZIP or .obj directly; isolates A1_, P1_, SP1_ into 4-view X-Ray (Elev/End/Plan/Iso) + component_shapes JSON"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "Verified on live PSCI & Mixed 2-Type OBJ models"
+    },
+    {
+      "code_id": "superstructure_reinf_sheet_v21",
+      "title": "Final-Submission ISO A1 & TRUE 1:1 mm Superstructure Reinforcement Sheet (Half Long Elev + Deck X-Sec + Enlarged B-B/C-C + Vector IS:2502 BBS + PT Schedule)",
+      "code_path": "scripts/build_superstructure_reinf_sheet.py",
+      "entry_point": "generate_superstructure_reinf_pack(input_path, out_dir, paper='A1')",
+      "view_types": [
+        "SUPERSTRUCTURE_REINF_A1",
+        "GIRDER_LONG_REBAR",
+        "DECK_XSEC",
+        "GIRDER_ENLARGED_BB_CC"
+      ],
+      "bridge_types": [
+        "PSCI",
+        "TBEAM"
+      ],
+      "key_variables": [
+        "L_c2c",
+        "D_tot",
+        "W",
+        "CW",
+        "nG",
+        "sp",
+        "bw",
+        "bulb_w",
+        "Ast_req",
+        "Asv_s",
+        "Ap_req",
+        "curt_x"
+      ],
+      "cad_features": [
+        "ISO A1 4-View Submission Sheet + Companion TRUE 1:1 mm Model Space DXF",
+        "Live <> associative dims (DIMLFAC + DIMTMOVE=2)",
+        "Vector IS:2502 BBS + PT Cable Schedule + IRC:112 Compliance Table"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "0 DXF errors on A1 & 1:1, 7/7 IRC:112 PASS, Vision Audit Dark & White PASS"
+    },
+    {
+      "code_id": "psc_ref_superstructure_suite_v22",
+      "title": "NHAI / Design-Line Complete 5-Sheet PSC Superstructure Suite (SH01 L-Girder + SH02 Cable Profile + SH03 Deck Slab + SH04 End Block + SH05 Cross Girders)",
+      "code_path": "scripts/build_psc_superstructure_ref_suite.py",
+      "entry_point": "generate_psc_ref_superstructure_suite(input_path, out_dir)",
+      "view_types": [
+        "RF_L_GIRDER",
+        "CABLE_PROFILE_SH1",
+        "RF_DECK_SLAB",
+        "END_BLOCK_SH2",
+        "RF_CROSS_GIRDERS"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "L_c2c",
+        "D_gir",
+        "ds",
+        "W",
+        "CW",
+        "nG",
+        "sp",
+        "bw",
+        "bulb_w",
+        "n_cables",
+        "strands_per_cable",
+        "Ast_req",
+        "Asv_s",
+        "Ap_req"
+      ],
+      "cad_features": [
+        "Exact Desktop/Drawings 1-to-1 consultant 5-sheet layout",
+        "SH01 L-Girder + Mesh m1 + Sec A-A..D-D + Projecting e1..e3",
+        "SH02 Cable Profile + 11-Station Ordinates + Elongation",
+        "SH03 Deck Slab d1..d8 + Lap Zone",
+        "SH04 End Block 20T Spirals + M1 Mesh + Bond Lap Table",
+        "SH05 End/Int Cross Girders + Mesh m2"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "0 DXF errors across all 5 sheets, Vision Audit PASS"
+    },
+    {
+      "code_id": "professional_gad_2sheet_v10",
+      "title": "Professional 2-Sheet Consultancy GAD (No Stone Pitching)",
+      "code_path": "scripts/build_professional_gad_2sheet.py",
+      "entry_point": "build_professional_gad_2sheet",
+      "view_types": [
+        "GAD_SH1_ELEV_PLAN_GIRDER",
+        "GAD_SH2_SEC11_DETAILA_NOTES"
+      ],
+      "bridge_types": [
+        "PSCI",
+        "TBEAM",
+        "SLAB",
+        "SPLATE",
+        "SBOX",
+        "MIXED"
+      ],
+      "key_variables": [],
+      "cad_features": [
+        "SH-1 Full Elevation + Aligned Split Plan + Girder Support/Mid Sections + 20-Symbol Legend; SH-2 Section 1-1 + Enlarged Detail A + Project-Filtered Notes; ZERO Stone Pitching; 100% Native LWPOLYLINE + live <> DIMENSION + LEADER"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "0 DXF errors, Dual Dark/White Vision audited"
+    },
+    {
+      "code_id": "professional_gad_3sheet_v10",
+      "title": "Professional 3-Sheet Mixed-Bridge Consultancy GAD Generator (v1.0)",
+      "code_path": "scripts/build_professional_gad_3sheet.py",
+      "entry_point": "build_professional_gad_3sheet",
+      "view_types": [
+        "GAD_SH1_ELEVATION_SPLIT_PLAN",
+        "GAD_SH2_CROSS_SECTIONS_GIRDER_PROFILES",
+        "GAD_SH3_DETAILS_A_B_NOTES"
+      ],
+      "bridge_types": [
+        "ALL",
+        "MIXED",
+        "PSCI",
+        "SPLATE",
+        "TBEAM",
+        "BOX"
+      ],
+      "key_variables": [],
+      "cad_features": [
+        "100% native LWPOLYLINE+DIMENSION+LEADER, K-285 strict symbol discipline (plain leaders for non-scheduled GAD features), real IRC:83 bearing reaction schedule, zero stone pitching, dual Dark/White Vision verified"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "PASS (0 DXF errors, 0 border clips, 0 overlaps across all 3 ISO A1 sheets)"
+    },
+    {
+      "code_id": "rcc_tgirder_complete_gfc_v10",
+      "title": "Parametric 5-Sheet RCC T-Girder Complete GFC Suite (1,000-Image Verified, v1.0)",
+      "code_path": "scripts/build_rcc_tgirder_complete_gfc.py",
+      "entry_point": "build_rcc_tgirder_complete_gfc",
+      "view_types": [
+        "TB01_GAD_DETAILX",
+        "TB02_DIMS_LIFTING_LUG",
+        "TB03_MAIN_GIRDER_REBAR_01_13A_BBS",
+        "TB04_END_DIAPHRAGM_1_11A_JACK_MESH_BBS",
+        "TB05_DECK_1_15_NJ_BARRIER_PEDESTAL_575_MESH_BBS"
+      ],
+      "bridge_types": [
+        "TBEAM",
+        "RCC_T_GIRDER",
+        "MIXED"
+      ],
+      "key_variables": [],
+      "cad_features": [
+        "Built from 1000/1000 HD sub-crops: 1:6 web flare, 1:2.5 zero-kink haunch, 4x12.7mm strand lifting lug, 01..13a girder rebar + 1200mm splayed curtailments + 135-deg stirrups, 1..11a end diaphragm + 100t jack mesh, 1..15 deck + 14/15 NJ barrier + 350x500x68 elastomeric bearing + 575x575 serpentine mesh, jet-black CTB"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "PASS (5/5 sheets, 0 DXF errors, Vision verified)"
+    },
+    {
+      "code_id": "composite_steel_complete_gfc_v10",
+      "title": "Parametric 5-Sheet Composite Steel Girder & Substructure/Pile GFC Suite (1,272-Image Verified, v1.0)",
+      "code_path": "scripts/build_composite_steel_complete_gfc.py",
+      "entry_point": "build_composite_steel_complete_gfc",
+      "view_types": [
+        "CS01_STEEL_GAD_STEPPED_PEDESTAL",
+        "CS02_STEEL_CROSS_SECTION_JACKING",
+        "CS03_PILE_1200_AND_PILE_CAP_1_8",
+        "CS04_WALL_ABUTMENT_30BAR_CORNER_29_30",
+        "CS05_PIER_CAP_6LEG_PEDESTAL_3L_MESH"
+      ],
+      "bridge_types": [
+        "SPLATE",
+        "STEEL_COMPOSITE",
+        "MIXED",
+        "PILE_FOUNDATION"
+      ],
+      "key_variables": [],
+      "cad_features": [
+        "Built from 1272/1272 HD sub-crops: Fe410WB/E350 unequal-span steel girders + stepped pier pedestal dH=|D2-D1|, solid-web bolted end cross-girders + CL JACK @ 700, DIA 1200 @ 3600 IRC:78 pile & split pile cap (1..8), 30-bar wall abutment/corbel/return-wall + 45-deg haunch 29/30, 6-leg tapered pier cap stirrup 4 + 3-layer (A-100)x(B-100) pedestal serpentine mesh, jet-black CTB"
+      ],
+      "verified_date": "2026-12-15",
+      "verified_qa": "PASS (5/5 sheets, 0 DXF errors, Vision verified)"
+    },
+    {
+      "code_id": "hd_view_8x_subcrop_auditor_v23",
+      "title": "Universal 350 DPI DXF Renderer + View Cropper + 8x/16x HD Sub-Cropper (K-286 / K-292 Visual Gate)",
+      "code_path": "scripts/hd_view_8x_subcrop_auditor.py",
+      "entry_point": "audit_dxf_sheets(target, out_root=None, dpi=350, grid_mode='8')",
+      "view_types": [
+        "HD_350DPI_VIEW_CROPS",
+        "8X_16X_SUBCROPS"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "target",
+        "out_root",
+        "dpi",
+        "grid_mode"
+      ],
+      "cad_features": [
+        "Reads .ai_guide.json paper_bbox automatically or segments any standalone .dxf sheet",
+        "Produces 350 DPI Dark/White PNG+PDF, tight HD view crops, and 4% overlapping 8x/16x RGB JPEG sub-crops"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "Zero hardcoded paths, verified across 324+ GFC sub-crops"
+    },
+    {
+      "code_id": "sheet_cad_engine_v26",
+      "title": "Core Dual .DXF + .LSP Consultant Sheet Engine w/ Vector BBS, K-300 Rebar Law & Bidirectional Parity Gate (v2.6)",
+      "code_path": "sheet_templates_lib/sheet_cad_engine.py",
+      "entry_point": "ConsultantSheet, SheetViewport",
+      "view_types": [
+        "ALL_STANDARDIZED_SHEETS"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "sheet_id",
+        "paper",
+        "base_scale",
+        "view_scale"
+      ],
+      "cad_features": [
+        "Simultaneous native LWPOLYLINE/DIMENSION/LEADER DXF + AutoLISP emission",
+        "Multi-scale live DIMLFAC",
+        "Full-width NHAI/PWD bottom titleblock",
+        "Honeycomb/stone-pitching/PCC/stopper hatches"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "41/41 Standardized Sheets 0 DXF Errors, 0 Loose LINEs, 100% BBS Parity, K-299 1-to-1 Reference Gap Closure + K-300 Verified at 350 DPI"
+    },
+    {
+      "code_id": "surgical_hd_crop_v24",
+      "title": "On-Demand 600 DPI Surgical Region Cropper from Complete Sheet / Vector PDF (K-294 Visual Gate, v2.4)",
+      "code_path": "scripts/surgical_hd_crop.py",
+      "entry_point": "cut_surgical_crops(src, crops, out_dir, dpi=600)",
+      "view_types": [
+        "SURGICAL_ULTRA_HD_CROPS"
+      ],
+      "bridge_types": [
+        "ALL"
+      ],
+      "key_variables": [
+        "source",
+        "box",
+        "dpi",
+        "max_px"
+      ],
+      "cad_features": [
+        "Cuts custom normalized [x0,y0,x1,y1] seamless Ultra-HD crops directly from complete PDF/PNG/DXF sheets across grid seams"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "Verified QA + Vision Audit PASS"
+    },
+    {
+      "code_id": "sht_psc_igirder_gad_sh01_v26",
+      "title": "Standardized Sheet Template: psc_igirder_gad_sh01 (GAD)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_gad_sh01_elevation_plan_girder_xsec_open_or_pile.py",
+      "entry_point": "build_psc_igirder_gad_sh01(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "GAD",
+        "Longitudinal Elevation",
+        "Split Half-Top/Half-Bottom Plan"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "foundation_type",
+        "spans_exp_mm",
+        "show_stone_pitching"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Longitudinal Elevation, Split Half-Top/Half-Bottom Plan, PSC Girder Support/Mid X-Sec (1:45), Abbreviations Legend)",
+        "Dynamic adaptations: {\"foundation_type\": [\"open_raft\", \"bored_pile\"], \"spans_exp_mm\": \"1-span or multi-span piers\", \"show_stone_pitching\": [true, false]}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_gad_sh02_v26",
+      "title": "Standardized Sheet Template: psc_igirder_gad_sh02 (GAD)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_gad_sh02_transverse_sec_detail_a_notes_open_or_pile.py",
+      "entry_point": "build_psc_igirder_gad_sh02(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "GAD",
+        "Transverse Section 1-1 (1:60)",
+        "Enlarged Detail 'A' (1:40 Seat, Bearing, Corbel, 600mm Filter Media)"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "foundation_type",
+        "carriageway_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Transverse Section 1-1 (1:60), Enlarged Detail 'A' (1:40 Seat, Bearing, Corbel, 600mm Filter Media), Auto-Filtered IRC Notes)",
+        "Dynamic adaptations: {\"foundation_type\": [\"open_raft\", \"bored_pile\"], \"carriageway_mm\": \"Auto lane loading note\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sub_sh03_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sub_sh03 (SUBSTRUCTURE_DIMENSIONS)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sub_sh03_abutment_dimensions_cap_footing_stoppers_open_or_pile.py",
+      "entry_point": "build_psc_igirder_sub_sh03(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_DIMENSIONS",
+        "Transverse & Longitudinal Abutment Elevations",
+        "Abutment Cap Plan w/ Stoppers & Pedestals"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "foundation_type"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Transverse & Longitudinal Abutment Elevations, Abutment Cap Plan w/ Stoppers & Pedestals, Footing/Pile-Cap Plan, Elastomer Pad & RL Table)",
+        "Dynamic adaptations: {\"foundation_type\": [\"open_raft\", \"bored_pile\"]}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sub_sh04_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sub_sh04 (SUBSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sub_sh04_abutment_reinf_sh01_footing_shaft_cap_dirtwall_pedestal.py",
+      "entry_point": "build_psc_igirder_sub_sh04(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_REINFORCEMENT",
+        "Section A-A (f1..f7, s1..s4+32Dia Spacer, c1..c5, d1..d8)",
+        "Footing Reinf Plan"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Section A-A (f1..f7, s1..s4+32Dia Spacer, c1..c5, d1..d8), Footing Reinf Plan, Cap Beam Elev/Sec, Pedestal Detail, 32-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"32/32 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sub_sh05_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sub_sh05 (SUBSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sub_sh05_abutment_reinf_sh02_returnwall_stoppers_meshes_anchorage.py",
+      "entry_point": "build_psc_igirder_sub_sh05(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_REINFORCEMENT",
+        "Cantilever Return Wall (r1..r11 + EARTH/OTHER FACE)",
+        "Seismic Stoppers (Ts1..Ts4, Ls1..Ls4)"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Cantilever Return Wall (r1..r11 + EARTH/OTHER FACE), Seismic Stoppers (Ts1..Ts4, Ls1..Ls4), Meshes m1 & m2, Fe-550D K*D/X*D Tables, 23-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"23/23 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh01_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh01 (BEARINGS_AND_REACTIONS)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh01_bearing_articulation_plan_and_sls_uls_force_tables.py",
+      "entry_point": "build_psc_igirder_sup_sh01(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "BEARINGS_AND_REACTIONS",
+        "Spherical Bearing Articulation Plan (FX/LG/TG/FR)",
+        "SLS & ULS Reaction Envelopes"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "n_girders"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Spherical Bearing Articulation Plan (FX/LG/TG/FR), SLS & ULS Reaction Envelopes, IRC:83 Part-IV Notes)",
+        "Dynamic adaptations: {\"n_girders\": \"Parametric girder & span count\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh02_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh02 (PRESTRESSING)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh02_pt_cable_profile_sh01_elevation_plan_ordinates_elongation.py",
+      "entry_point": "build_psc_igirder_sup_sh02(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "PRESTRESSING",
+        "19T13 Parabolic PT Cable Half-Elevation & Half-Plan",
+        "End/Mid Duct Sections"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "n_cables"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (19T13 Parabolic PT Cable Half-Elevation & Half-Plan, End/Mid Duct Sections, Cable Support Chair Detail, (y,z) Ordinate & Elongation Schedule)",
+        "Dynamic adaptations: {\"n_cables\": \"Parametric parabolic PT trajectory\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh03_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh03 (PRESTRESSING_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh03_pt_cable_profile_sh02_endblock_anchorage_spirals_mesh_m1.py",
+      "entry_point": "build_psc_igirder_sup_sh03(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "PRESTRESSING_REINFORCEMENT",
+        "End-Block Anchorage Zone (1..5)",
+        "20Dia 280 OD x 540 Helical Spirals (SP20)"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (End-Block Anchorage Zone (1..5), 20Dia 280 OD x 540 Helical Spirals (SP20), 3-Layer 750x2250 Cutout Mesh M1, Lp=X*D Table, 9-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"9/9 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh04_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh04 (SUPERSTRUCTURE_DIMENSIONS)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh04_longitudinal_girder_dimensions_elevation_plans_sections.py",
+      "entry_point": "build_psc_igirder_sup_sh04(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_DIMENSIONS",
+        "Precast L-Girder Full Elevation & Plan",
+        "Sections 2-2 (Support), 3-3 (Diaphragm), 4-4 (Mid-Span) at 1:25"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "L_gir_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Precast L-Girder Full Elevation & Plan, Sections 2-2 (Support), 3-3 (Diaphragm), 4-4 (Mid-Span) at 1:25, Roughened Top Flange Notes)",
+        "Dynamic adaptations: {\"L_gir_mm\": \"Parametric span, end-block, taper & depth\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh05_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh05 (SUPERSTRUCTURE_DIMENSIONS)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh05_superstructure_dimensions_sh01_transverse_secs_and_plan.py",
+      "entry_point": "build_psc_igirder_sup_sh05(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_DIMENSIONS",
+        "Longitudinal Section 1-1",
+        "Full Framing Plan w/ CL OF JACK & Spouts @ 5000 c/c"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "W_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Longitudinal Section 1-1, Full Framing Plan w/ CL OF JACK & Spouts @ 5000 c/c, 200x200 Strip-Seal End-Lip Section A-A)",
+        "Dynamic adaptations: {\"W_mm\": \"Parametric width & girder spacing\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh06_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh06 (SUPERSTRUCTURE_DIMENSIONS)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh06_superstructure_dimensions_sh02_exp_joint_jacking_spout_details.py",
+      "entry_point": "build_psc_igirder_sup_sh06(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_DIMENSIONS",
+        "Transverse Sections 1-1 (Mid) & 2-2 (Support)",
+        "Detail 'X' (8 End-Block Flare Lines & Consistent ds Slab)"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "ds_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Transverse Sections 1-1 (Mid) & 2-2 (Support), Detail 'X' (8 End-Block Flare Lines & Consistent ds Slab), Detail 'E' Jacking Plan)",
+        "Dynamic adaptations: {\"ds_mm\": \"Cross-sheet consistent slab thickness guard\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh07_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh07 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh07_deck_slab_reinf_plans_sections_lap_diagram_bbs.py",
+      "entry_point": "build_psc_igirder_sup_sh07(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "Deck Slab Sections A-A..E-E (d1..d8, CB1..CB2)",
+        "Top & Bottom Half Plans"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Deck Slab Sections A-A..E-E (d1..d8, CB1..CB2), Top & Bottom Half Plans, IRC:112 Cl. 15.2.2 Lap-Zone Diagram, 14-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"14/14 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh08_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh08 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh08_end_cross_girder_reinf_jack_mesh_m2_web_dowels_bbs.py",
+      "entry_point": "build_psc_igirder_sup_sh08(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "End Cross-Girder Elevation w/ Jacks (c1..c6)",
+        "400mm Sec A-A w/ 32Dia Spacers"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (End Cross-Girder Elevation w/ Jacks (c1..c6), 400mm Sec A-A w/ 32Dia Spacers, 1000/2000mm Web Dowel Details 1 & 2, 325x325 Jack Mesh m2 (1:10), 13-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"13/13 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh09_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh09 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh09_intermediate_cross_girder_reinf_web_dowels_bbs.py",
+      "entry_point": "build_psc_igirder_sup_sh09(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "Intermediate Cross-Girder Elevation (i1..i5)",
+        "300mm Sec D-D w/ 32Dia Spacers"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Intermediate Cross-Girder Elevation (i1..i5), 300mm Sec D-D w/ 32Dia Spacers, 1000/1700/2000mm Web Through-Dowel Details 3 & 4, Key Plan, 13-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"13/13 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_psc_igirder_sup_sh10_v26",
+      "title": "Standardized Sheet Template: psc_igirder_sup_sh10 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_psc_igirder_sup_sh10_precast_lgirder_reinf_4zone_sections_mesh_m1_bbs.py",
+      "entry_point": "build_psc_igirder_sup_sh10(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "True L_gir/2 Half-Elevation (a1..k1a)",
+        "Web & Bulb Plans (1200mm k1a/k1 Lap)"
+      ],
+      "bridge_types": [
+        "PSCI"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (True L_gir/2 Half-Elevation (a1..k1a), Web & Bulb Plans (1200mm k1a/k1 Lap), 4-Zone Sections A-A..D-D, 675x675@75 Serpentine Mesh m1 (1:14), 20-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"20/20 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh01_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh01 (GAD)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh01_general_arrangement_skew_or_square_detail_x_end_thickening.py",
+      "entry_point": "build_rcc_tgirder_sh01(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "GAD",
+        "Skew/Square Sectional Elevation A-A",
+        "Skew Parallelogram Top Plan"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "skew_deg"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Skew/Square Sectional Elevation A-A, Skew Parallelogram Top Plan, Stepped Sections B-B (Mid) & C-C (End Diaphragm w/ 6x100t Jacks), Detail 'X' Drip Groove & Sec D-D/E-E 1:3 End Thickening)",
+        "Dynamic adaptations: {\"skew_deg\": \"Any skew angle (e.g. 26 deg) or 0 deg square\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh02_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh02 (SUPERSTRUCTURE_DIMENSIONS)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh02_main_girder_dimension_details_1to6_flare_zero_kink_haunch.py",
+      "entry_point": "build_rcc_tgirder_sh02(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_DIMENSIONS",
+        "1:50 Girder Elevation & Skew-Cheek Plan",
+        "1:20 Mid-Span Sec B-B & End-Block Sec C-C (1:6 975mm Web Flare & Zero-Kink 1:2.5 100->35mm Top Haunch)"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "L_gir_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (1:50 Girder Elevation & Skew-Cheek Plan, 1:20 Mid-Span Sec B-B & End-Block Sec C-C (1:6 975mm Web Flare & Zero-Kink 1:2.5 100->35mm Top Haunch), Dimension Table)",
+        "Dynamic adaptations: {\"L_gir_mm\": \"Parametric T-girder geometry\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh03_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh03 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh03_main_girder_reinforcement_curtailment_crossed_x_mesh_bbs.py",
+      "entry_point": "build_rcc_tgirder_sh03(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "Girder Reinf Elevation w/ 1200mm Splayed Curtailments 2a/2b",
+        "Bottom Bulb Plan"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Girder Reinf Elevation w/ 1200mm Splayed Curtailments 2a/2b, Bottom Bulb Plan, Mid & End Sections (Crossed-X 05/12 & Non-Clash Bulb Dots), 450x450 Mesh Type-A, 20-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"20/20 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh04_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh04 (PRECAST_ERECTION)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh04_precast_girder_strand_lifting_lugs_and_metal_saddle_detail.py",
+      "entry_point": "build_rcc_tgirder_sh04(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "PRECAST_ERECTION",
+        "1:50 Girder Lifting Elevation & Plan",
+        "1:12 Enlarged Crossed-X 4x12.7mm Strand Loop w/ Rigid Metal Saddle, 180mm Crown & 250+250mm Tails"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "girder_weight_t"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (1:50 Girder Lifting Elevation & Plan, 1:12 Enlarged Crossed-X 4x12.7mm Strand Loop w/ Rigid Metal Saddle, 180mm Crown & 250+250mm Tails, Erection Safety Schedule)",
+        "Dynamic adaptations: {\"girder_weight_t\": \"Parametric strand lug sizing\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh05_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh05 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh05_end_cross_girder_diaphragm_reinf_web_dowels_jack_mesh_bbs.py",
+      "entry_point": "build_rcc_tgirder_sh05(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "Stepped End Cross-Girder Elevation (1..11a)",
+        "Section A-A"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Stepped End Cross-Girder Elevation (1..11a), Section A-A, 1900mm Outer/Inner Web Dowels & 9b Open C-Bars, 300x225 Jack Mesh (1:10), 14-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"14/14 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh06_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh06 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh06_deck_slab_half_top_bottom_plan_nj_crash_barrier_reinf_bbs.py",
+      "entry_point": "build_rcc_tgirder_sh06(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "Longitudinal Sec A-A & Split Half-Top/Half-Bottom Plan",
+        "Transverse Sec B-B"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Longitudinal Sec A-A & Split Half-Top/Half-Bottom Plan, Transverse Sec B-B, 1:22 M40 NJ Crash Barrier Reinf & End-Lip Sec D-D, 600mm Staggered Lap Detail, 19-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"19/19 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh07_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh07 (BEARINGS_AND_PEDESTALS)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh07_elastomeric_bearing_laminates_and_serpentine_pedestal_meshes.py",
+      "entry_point": "build_rcc_tgirder_sh07(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "BEARINGS_AND_PEDESTALS",
+        "IRC:83 Part-II 350x500x68 Elastomeric Bearing Plan & 1:5 Sec X-X (4x5mm Steel Laminates)",
+        "575x575 Bearing Pedestal & 425x425 Jack Serpentine Meshes (1:7)"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (IRC:83 Part-II 350x500x68 Elastomeric Bearing Plan & 1:5 Sec X-X (4x5mm Steel Laminates), 575x575 Bearing Pedestal & 425x425 Jack Serpentine Meshes (1:7), 3-Mark BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"3/3 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh08_modular_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh08_modular (MODULAR_SUPERSTRUCTURE_GAD)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh08_modular_3_4_5_girder_superstructure_gad_and_camber_table.py",
+      "entry_point": "build_rcc_tgirder_modular_gad(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "MODULAR_SUPERSTRUCTURE_GAD",
+        "Longitudinal Sec A-A & Top Plan",
+        "Split Half-Support / Half-Mid Transverse Sec B-B"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "n_girders",
+        "covers_reference_sheets"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Longitudinal Sec A-A & Top Plan, Split Half-Support / Half-Mid Transverse Sec B-B, Table 1 Parametric Dimensions & Parabolic DL Camber Diagram (d1/d2))",
+        "Dynamic adaptations: {\"n_girders\": [3, 4, 5], \"covers_reference_sheets\": [\"08 (3-Girder W=8600)\", \"09 (4-Girder W=12100)\", \"10 (5-Girder W=14750)\"]}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_rcc_tgirder_sh09_major_bridge_v26",
+      "title": "Standardized Sheet Template: rcc_tgirder_sh09_major_bridge (MAJOR_BRIDGE_GAD)",
+      "code_path": "sheet_templates_lib/sht_rcc_tgirder_sh09_multispan_major_bridge_gad_with_borelogs_and_wall_piers.py",
+      "entry_point": "build_multispan_major_bridge_gad(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "MAJOR_BRIDGE_GAD",
+        "Multi-Span (11x24.60m = 270.60m) Elevation w/ BH-01..BH-12 Borelogs & GL/Chainage Band",
+        "Twin Proposed+Existing Bridge Plan"
+      ],
+      "bridge_types": [
+        "TBEAM"
+      ],
+      "key_variables": [
+        "n_spans"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Multi-Span (11x24.60m = 270.60m) Elevation w/ BH-01..BH-12 Borelogs & GL/Chainage Band, Twin Proposed+Existing Bridge Plan, Rock-Socketed Wall Pier Transverse Section)",
+        "Dynamic adaptations: {\"n_spans\": \"Any N spans with automatic borelogs & rock-socketed wall piers\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh01_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh01 (GAD)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh01_gad_elevation_field_splices_stepped_pier_pedestal.py",
+      "entry_point": "build_steel_composite_sh01(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "GAD",
+        "Section 1-1 Equal-Span (3x36m) Composite Bridge",
+        "Section 2-2 Unequal-Span (25+36m) Bridge w/ dH=500mm Stepped Pier Pedestal"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "us_spans_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Section 1-1 Equal-Span (3x36m) Composite Bridge, Section 2-2 Unequal-Span (25+36m) Bridge w/ dH=500mm Stepped Pier Pedestal, 1:30 HSFG Bolted Field Splice & Shop Pre-Camber Table)",
+        "Dynamic adaptations: {\"us_spans_mm\": \"Equal or unequal multi-span automatic pedestal stepping\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh02_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh02 (SUPERSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh02_deck_slab_and_nj_crash_barrier_19mark_reinf_bbs.py",
+      "entry_point": "build_steel_composite_sh02(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUPERSTRUCTURE_REINFORCEMENT",
+        "Composite M35 Deck Slab over Steel Flanges & 3x22Diax150 Shear Studs (Sec B-B)",
+        "Split Half-Top/Half-Bottom Deck Plan"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Composite M35 Deck Slab over Steel Flanges & 3x22Diax150 Shear Studs (Sec B-B), Split Half-Top/Half-Bottom Deck Plan, 1:22 M40 NJ Barrier w/ Knee Kicker & End-Lip Sec D-D, 19-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"19/19 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh03_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh03 (STEELWORK_AND_CROSS_FRAMES)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh03_transverse_sections_bolted_end_cross_girder_kbracing.py",
+      "entry_point": "build_steel_composite_sh03(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "STEELWORK_AND_CROSS_FRAMES",
+        "Section 4-4 (At Abutment) & Section 5-5 (At Pier) for Split 50mm Gap Main+Service & Single Main Decks",
+        "1:25 Bolted Solid-Web End Cross-Girder (3x9 Bolts + CL JACK @ 700)"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "split_gap_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Section 4-4 (At Abutment) & Section 5-5 (At Pier) for Split 50mm Gap Main+Service & Single Main Decks, 1:25 Bolted Solid-Web End Cross-Girder (3x9 Bolts + CL JACK @ 700), Steel Schedule)",
+        "Dynamic adaptations: {\"split_gap_mm\": \"Single or Split 50mm Gap Main+Service\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh04_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh04 (FRAMING_PLAN)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh04_top_plan_girder_framing_and_approach_slabs.py",
+      "entry_point": "build_steel_composite_sh04(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "FRAMING_PLAN",
+        "Full 60m Widening Corridor Top Plan & Steel Girder/Cross-Frame/Splice Framing (USA1..USA2 & DSA1..DSA2)",
+        "3500mm RCC Approach Slabs"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "us_spans_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Full 60m Widening Corridor Top Plan & Steel Girder/Cross-Frame/Splice Framing (USA1..USA2 & DSA1..DSA2), 3500mm RCC Approach Slabs, Legend & Framing Notes)",
+        "Dynamic adaptations: {\"us_spans_mm\": \"Parametric girder & cross-frame bays\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh05_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh05 (FOUNDATION_LAYOUT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh05_foundation_pile_group_layout_plan_and_notes.py",
+      "entry_point": "build_steel_composite_sh05(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "FOUNDATION_LAYOUT",
+        "Corridor Bored-Pile Foundation Plan (PG1 3x4=12, PG2 2x4=8, PG3 3x6=18 Split, PG4 2x6=12 Split)",
+        "300x300 Corner Haunches"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "pile_dia_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Corridor Bored-Pile Foundation Plan (PG1 3x4=12, PG2 2x4=8, PG3 3x6=18 Split, PG4 2x6=12 Split), 300x300 Corner Haunches, Pile-Group Schedule & 13-Point IRC Notes)",
+        "Dynamic adaptations: {\"pile_dia_mm\": \"Parametric 3D pile spacing\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh06_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh06 (SUBSTRUCTURE_DIMENSIONS)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh06_wall_abutment_pile_cap_concrete_dimensions_detail_y.py",
+      "entry_point": "build_steel_composite_sh06(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_DIMENSIONS",
+        "Wall Abutment Section A-A (1200 Stem, 1650x600 Cap, 300 Dirt Wall)",
+        "Front Elevation B-B"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "cap_len_mm"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Wall Abutment Section A-A (1200 Stem, 1650x600 Cap, 300 Dirt Wall), Front Elevation B-B, Plan at Pile Cap & Cap Top (300x300 Corner Haunches & 700x700 Pedestals), 1:20 Detail 'Y' Corbel (200x300))",
+        "Dynamic adaptations: {\"cap_len_mm\": \"Parametric abutment height & pile cap\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh07_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh07 (FOUNDATION_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh07_abutment_bored_pile_and_pile_cap_reinf_single_or_split_bbs.py",
+      "entry_point": "build_steel_composite_sh07(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "FOUNDATION_REINFORCEMENT",
+        "Abutment Pile Cap Elevations L-L & T-T",
+        "1.2m Dia Bored Pile Reinf (c_bar_vert Inward Hooks 6, Circular Rings 7/8) & 1:25 24-Dot Sec C-C"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "split_50mm_gap",
+        "covers_reference_sheets",
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Abutment Pile Cap Elevations L-L & T-T, 1.2m Dia Bored Pile Reinf (c_bar_vert Inward Hooks 6, Circular Rings 7/8) & 1:25 24-Dot Sec C-C, Plan at Top of Pile Cap + Legend, Pile Cap Reinf Plan & Sec A-A/B-B (Unswapped 1..5 / Split 2A-5B), 8-Mark (Single) / 11-Mark Zero-Avg (Split) Vector BBS)",
+        "Dynamic adaptations: {\"split_50mm_gap\": [false, true], \"covers_reference_sheets\": [\"07 (Single PG1 3x4=12, 8-Mark)\", \"08 (Split PG3 3x6=18 w/ 50mm Gap, 11-Mark Zero-Avg)\"], \"bbs_parity\": \"8/8 single & 11/11 split bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh08_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh08 (SUBSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh08_wall_abutment_30bar_stem_cap_corbel_returnwall_reinf_bbs.py",
+      "entry_point": "build_steel_composite_sh08(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_REINFORCEMENT",
+        "Dedicated SH-09 ('shaft_and_return_wall': Shaft 1..6, Stepped T-T, Flat-Top Return Wall 22..28, Outer-to-Outer 45-Deg Corners 29/30 & 1:25 LVL G/H Links — 17-Mark BBS) OR Dedicated SH-10 ('cap_dirtwall_corbel_pedestal': Dirt Wall 7..12, 6-Leg Hex Cap 13..16, Enlarged Detail 'Y' Corbel 17..19, 600x600 Mesh 21 & 700 Pedestal — 16-Mark BBS)"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "sheet_variant",
+        "covers_reference_sheets",
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Dedicated SH-09 ('shaft_and_return_wall': Shaft 1..6, Stepped T-T, Flat-Top Return Wall 22..28, Outer-to-Outer 45-Deg Corners 29/30 & 1:25 LVL G/H Links — 17-Mark BBS) OR Dedicated SH-10 ('cap_dirtwall_corbel_pedestal': Dirt Wall 7..12, 6-Leg Hex Cap 13..16, Enlarged Detail 'Y' Corbel 17..19, 600x600 Mesh 21 & 700 Pedestal — 16-Mark BBS))",
+        "Dynamic adaptations: {\"sheet_variant\": [\"shaft_and_return_wall\", \"cap_dirtwall_corbel_pedestal\"], \"covers_reference_sheets\": [\"09 (Abutment Shaft & Return Wall RF \\u2014 17 Marks)\", \"10 (Abutment Cap, Dirt Wall, Corbel & Pedestal RF \\u2014 16 Marks)\"], \"bbs_parity\": \"17/17 SH-09 & 16/16 SH-10 bidirectional (33/33 total)\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh09_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh09 (FOUNDATION_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh09_pier_bored_pile_and_pile_cap_reinf_single_or_split_bbs.py",
+      "entry_point": "build_steel_composite_sh09(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "FOUNDATION_REINFORCEMENT",
+        "Pier 5100mm Pile Cap Elevations L-L & T-T",
+        "1.2m Dia Bored Pile Reinf & 1:25 24-Dot Sec C-C"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "split_50mm_gap",
+        "covers_reference_sheets",
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Pier 5100mm Pile Cap Elevations L-L & T-T, 1.2m Dia Bored Pile Reinf & 1:25 24-Dot Sec C-C, Plan at Top of Pile Cap (Stadium Cutwaters) + Legend, Pier Pile Cap Reinf Plan & Sec A-A/B-B (Unswapped 1..5 / Split 2A-5B), 8-Mark (Single) / 11-Mark Zero-Avg (Split) Vector BBS)",
+        "Dynamic adaptations: {\"split_50mm_gap\": [false, true], \"covers_reference_sheets\": [\"11 (Single PG2 2x4=8, 8-Mark)\", \"14 (Split PG4 2x6=12 w/ 50mm Gap, 11-Mark Zero-Avg)\"], \"bbs_parity\": \"8/8 single & 11/11 split bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh10_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh10 (SUBSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh10_wall_pier_shaft_semicircular_cutwater_reinf_single_or_split_bbs.py",
+      "entry_point": "build_steel_composite_sh10(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_REINFORCEMENT",
+        "Wall Pier Elevations L-L & T-T + Sections B-B & A-A (Monolithic 20050mm Split Cap w/ Stepped D-Shaped Half-Stadium Piers)",
+        "36-Seg R=600mm Cutwaters w/ 11 Nose Dots & Stadium/Half-Stadium Binders"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "split_50mm_gap",
+        "covers_reference_sheets",
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (Wall Pier Elevations L-L & T-T + Sections B-B & A-A (Monolithic 20050mm Split Cap w/ Stepped D-Shaped Half-Stadium Piers), 36-Seg R=600mm Cutwaters w/ 11 Nose Dots & Stadium/Half-Stadium Binders, Dedicated Plan of Pier & 3-Part 1:25 LVL G/H/Part Elev Links (4), 4-Mark (Single) / 7-Mark (Split) Vector BBS)",
+        "Dynamic adaptations: {\"split_50mm_gap\": [false, true], \"covers_reference_sheets\": [\"12 (Single PG2 Pier Shaft RF \\u2014 4 Marks)\", \"15 (Split PG4 Pier Shaft RF \\u2014 7 Marks)\"], \"bbs_parity\": \"4/4 single & 7/7 split bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    },
+    {
+      "code_id": "sht_steel_composite_sh11_v26",
+      "title": "Standardized Sheet Template: steel_composite_sh11 (SUBSTRUCTURE_REINFORCEMENT)",
+      "code_path": "sheet_templates_lib/sht_steel_composite_sh11_tapered_pier_cap_6leg_stirrup_and_twin_pedestal_reinf_bbs.py",
+      "entry_point": "build_steel_composite_sh11(params, out_dir=..., dpi=350)",
+      "view_types": [
+        "SUBSTRUCTURE_REINFORCEMENT",
+        "1:50 Elevation L-L + Pier Cap Dim & Reinf Plans (Hidden Stadium Pier, Circular Hatched Bearings & X-Crossed Jacks)",
+        "1:20 6-Leg Hexagonal Tapered Stirrup Cross-Sec (19 Top, 11 Bot, 5+5 Side Dots Strictly Inside, 9850mm Cut Len)"
+      ],
+      "bridge_types": [
+        "STEEL_COMPOSITE"
+      ],
+      "key_variables": [
+        "bbs_parity"
+      ],
+      "cad_features": [
+        "100% variable-driven native 1:1 mm .dxf + .lsp (1:50 Elevation L-L + Pier Cap Dim & Reinf Plans (Hidden Stadium Pier, Circular Hatched Bearings & X-Crossed Jacks), 1:20 6-Leg Hexagonal Tapered Stirrup Cross-Sec (19 Top, 11 Bot, 5+5 Side Dots Strictly Inside, 9850mm Cut Len), 1:55 Elev T-T & Separate Sec A-A, 1:20 Twin-Bearing Pedestal Sec E-E, Plan & 3-Layer 1900x900@75 Mesh (46650mm), 8-Mark Vector BBS)",
+        "Dynamic adaptations: {\"bbs_parity\": \"8/8 bidirectional\"}"
+      ],
+      "verified_date": "2026-12-16",
+      "verified_qa": "0 DXF errors, 0 loose LINEs, balanced AutoLISP, K-299 Reference Gap Closed + K-300 Dual-Mode Rebar Verified (350 DPI)"
+    }
+  ]
+}

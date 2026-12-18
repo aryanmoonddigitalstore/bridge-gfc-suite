@@ -1,0 +1,249 @@
+{
+  "schema_version": "2.7.0",
+  "architecture": "Template-Pack-First Bridge GFC Architecture + Composable Superstructure/Substructure Packs + Mandatory Stop-and-Ask Gate on Missing Pack or Out-of-Envelope Span (K-304)",
+  "policy": {
+    "no_amateur_improvisation": true,
+    "stop_and_ask_if_pack_missing": true,
+    "stop_and_ask_if_span_out_of_envelope": true,
+    "allow_verified_cross_pack_mixing": true,
+    "mandatory_3span_stress_test_for_new_packs": ["min_span_m", "mid_span_m", "max_span_m"]
+  },
+  "active_packs": [
+    {
+      "pack_id": "PACK-01",
+      "name": "PSC I-Girder GAD & Abutment Open/Pile Substructure Pack",
+      "status": "ACTIVE",
+      "role": "GAD_AND_ABUTMENT_SUBSTRUCTURE",
+      "bridge_types": ["PSCI"],
+      "reference_hd_crops_suite": "01_PSC_GAD_Sub",
+      "hd_subcrops_verified": 638,
+      "sheet_count": 5,
+      "envelope": {
+        "span_min_m": 25.0,
+        "span_max_m": 50.0,
+        "max_spans": 12,
+        "deck_width_min_m": 7.5,
+        "deck_width_max_m": 18.0,
+        "skew_max_deg": 15.0,
+        "supported_foundations": ["open_raft", "bored_pile"],
+        "supports_stone_pitching_toggle": true
+      },
+      "sheet_template_ids": [
+        "psc_igirder_gad_sh01",
+        "psc_igirder_gad_sh02",
+        "psc_igirder_sub_sh03",
+        "psc_igirder_sub_sh04",
+        "psc_igirder_sub_sh05"
+      ],
+      "reusable_for_other_superstructures": ["open_raft_abutment"]
+    },
+    {
+      "pack_id": "PACK-02",
+      "name": "PSC I-Girder Post-Tensioned Superstructure 10-Sheet Pack",
+      "status": "ACTIVE",
+      "role": "SUPERSTRUCTURE",
+      "bridge_types": ["PSCI"],
+      "reference_hd_crops_suite": "02_PSC_Sup",
+      "hd_subcrops_verified": 451,
+      "sheet_count": 10,
+      "envelope": {
+        "span_min_m": 25.0,
+        "span_max_m": 50.0,
+        "max_spans": 12,
+        "girders_min": 3,
+        "girders_max": 6,
+        "deck_width_min_m": 7.5,
+        "deck_width_max_m": 18.0,
+        "skew_max_deg": 15.0
+      },
+      "sheet_template_ids": [
+        "psc_igirder_sup_sh01",
+        "psc_igirder_sup_sh02",
+        "psc_igirder_sup_sh03",
+        "psc_igirder_sup_sh04",
+        "psc_igirder_sup_sh05",
+        "psc_igirder_sup_sh06",
+        "psc_igirder_sup_sh07",
+        "psc_igirder_sup_sh08",
+        "psc_igirder_sup_sh09",
+        "psc_igirder_sup_sh10"
+      ]
+    },
+    {
+      "pack_id": "PACK-03",
+      "name": "RCC T-Girder Superstructure & Modular/Major GAD 11-Sheet Pack",
+      "status": "ACTIVE",
+      "role": "GAD_AND_SUPERSTRUCTURE",
+      "bridge_types": ["TBEAM"],
+      "reference_hd_crops_suite": "03_RCC_TGirder",
+      "hd_subcrops_verified": 1000,
+      "sheet_count": 11,
+      "envelope": {
+        "span_min_m": 12.0,
+        "span_max_m": 26.0,
+        "max_spans": 15,
+        "girders_min": 3,
+        "girders_max": 5,
+        "deck_width_min_m": 7.5,
+        "deck_width_max_m": 16.0,
+        "skew_max_deg": 35.0,
+        "supported_foundations": ["open_raft", "bored_pile"]
+      },
+      "sheet_template_ids": [
+        "rcc_tgirder_sh01",
+        "rcc_tgirder_sh02",
+        "rcc_tgirder_sh03",
+        "rcc_tgirder_sh04",
+        "rcc_tgirder_sh05",
+        "rcc_tgirder_sh06",
+        "rcc_tgirder_sh07",
+        "rcc_tgirder_sh08_modular",
+        "rcc_tgirder_sh09_major_bridge"
+      ]
+    },
+    {
+      "pack_id": "PACK-04",
+      "name": "Composite Steel Plate Girder + Reusable Bored Pile / Wall Abutment / Stadium Wall Pier 15-Sheet Pack",
+      "status": "ACTIVE",
+      "role": "COMPLETE_BRIDGE_AND_REUSABLE_PILE_SUBSTRUCTURE",
+      "bridge_types": ["SPLATE", "STEEL_COMPOSITE"],
+      "reference_hd_crops_suite": "04_Composite_Steel",
+      "hd_subcrops_verified": 1272,
+      "sheet_count": 15,
+      "envelope": {
+        "span_min_m": 20.0,
+        "span_max_m": 48.0,
+        "max_spans": 12,
+        "deck_width_min_m": 7.5,
+        "deck_width_max_m": 24.0,
+        "skew_max_deg": 20.0,
+        "supported_foundations": ["bored_pile"],
+        "supports_split_50mm_widening": true
+      },
+      "superstructure_sheet_template_ids": [
+        "steel_composite_sh01",
+        "steel_composite_sh02",
+        "steel_composite_sh03",
+        "steel_composite_sh04"
+      ],
+      "reusable_substructure_pile_template_ids": [
+        "steel_composite_sh05",
+        "steel_composite_sh06",
+        "steel_composite_sh07",
+        "steel_composite_sh08",
+        "steel_composite_sh09",
+        "steel_composite_sh10",
+        "steel_composite_sh11"
+      ],
+      "sheet_template_ids": [
+        "steel_composite_sh01",
+        "steel_composite_sh02",
+        "steel_composite_sh03",
+        "steel_composite_sh04",
+        "steel_composite_sh05",
+        "steel_composite_sh06",
+        "steel_composite_sh07",
+        "steel_composite_sh08",
+        "steel_composite_sh09",
+        "steel_composite_sh10",
+        "steel_composite_sh11"
+      ],
+      "reusable_for_other_superstructures": ["bored_pile_abutment", "bored_pile_wall_pier", "tapered_pier_cap"]
+    }
+  ],
+  "planned_missing_packs": [
+    {
+      "pack_id": "PACK-05",
+      "name": "RCC Solid Slab Bridge Pack (Minor / Canal / VR Bridge)",
+      "status": "NOT_BUILT_YET",
+      "bridge_types": ["SLAB", "RCC_SLAB", "SOLID_SLAB"],
+      "recommended_span_range_m": [5.0, 14.0],
+      "planned_sheets": ["GAD Plan/Elev/Sec", "Deck Slab Reinf & Edge Stiffening + Crash Barrier", "Open/Raft or Pile Abutment & Wing Walls", "Bearings/Tar Paper & Approach Slab"]
+    },
+    {
+      "pack_id": "PACK-06",
+      "name": "RCC Box Culvert / Multi-Cell Box Bridge Pack (1/2/3/4 Cells)",
+      "status": "NOT_BUILT_YET",
+      "bridge_types": ["BOXB", "BOX_CULVERT", "CULVERT"],
+      "recommended_span_range_m": [2.0, 10.0],
+      "planned_sheets": ["Box Culvert GAD & Longitudinal Profile", "Box Barrel Concrete Dimensions & Haunches", "Box Barrel Reinf (Outer/Inner Frames, Corner Haunches, Cut-Off Walls) + BBS", "Splayed Return/Wing Walls & Apron/Floor Protection"]
+    },
+    {
+      "pack_id": "PACK-07",
+      "name": "PSC Box Girder Bridge Pack (1-Cell / 2-Cell Cast-in-Situ or Segmental)",
+      "status": "NOT_BUILT_YET",
+      "bridge_types": ["BOX", "PSC_BOX"],
+      "recommended_span_range_m": [35.0, 75.0],
+      "planned_sheets": ["GAD & Elevation", "Box Section Dimensions & Diaphragms", "PT Tendon Profile & Anchorage Blisters", "Box Web/Soffit/Top Deck Reinf + BBS"]
+    },
+    {
+      "pack_id": "PACK-08",
+      "name": "Well Caisson Foundation Pack (IRC:78 Circular / Twin-D Well)",
+      "status": "NOT_BUILT_YET",
+      "foundation_types": ["well", "well_caisson", "caisson"],
+      "planned_sheets": ["Well Curbs & Cutting Edge Details", "Well Steining, Bottom/Top Plug & Sand Filling", "Well Cap Dimensions & Reinf + BBS"]
+    },
+    {
+      "pack_id": "PACK-09",
+      "name": "RCC / PSC Voided Slab Bridge Pack",
+      "status": "NOT_BUILT_YET",
+      "bridge_types": ["VSLAB", "VOIDED_SLAB"],
+      "recommended_span_range_m": [14.0, 24.0],
+      "planned_sheets": ["Voided Slab GAD", "Circular Void Formers & Solid End Diaphragm Dims", "Voided Slab Reinf & Transverse Ties + BBS"]
+    },
+    {
+      "pack_id": "PACK-10",
+      "name": "Steel Truss / Bowstring Arch / Steel Box Girder Pack",
+      "status": "NOT_BUILT_YET",
+      "bridge_types": ["TRUSS", "ARCH", "SBOX", "BOWSTRING"],
+      "recommended_span_range_m": [40.0, 120.0],
+      "planned_sheets": ["Truss/Arch GAD & Camber", "Chord/Web/Hanger Gusset & HSFG Splice Details", "Cross-Girder & Composite Deck Reinf"]
+    },
+    {
+      "pack_id": "PACK-11",
+      "name": "Circular / Multi-Column Pier & Hammerhead Cap Pack",
+      "status": "NOT_BUILT_YET",
+      "substructure_types": ["circular_pier", "multicolumn_pier", "hammerhead_pier"],
+      "planned_sheets": ["Pier Concrete Dimensions", "Circular Column Helical/Spiral & Cap Reinf + BBS", "Open Footing / Pile Cap Reinf + BBS"]
+    },
+    {
+      "pack_id": "PACK-12",
+      "name": "Tall Counterfort & Spill-Through Abutment Pack (>8m Height)",
+      "status": "NOT_BUILT_YET",
+      "substructure_types": ["counterfort_abutment", "spill_through_abutment"],
+      "planned_sheets": ["Counterfort Abutment Concrete Dimensions", "Front Wall, Base Slab & Counterfort Buttress Reinf + BBS"]
+    }
+  ],
+  "cross_pack_verified_combinations": [
+    {
+      "superstructure": "PSCI",
+      "foundation": "open_raft",
+      "packs": ["PACK-01", "PACK-02"],
+      "status": "VERIFIED"
+    },
+    {
+      "superstructure": "PSCI",
+      "foundation": "bored_pile",
+      "packs": ["PACK-01", "PACK-02", "PACK-04 (Substructure Pile Sheets sh05..sh11)"],
+      "status": "VERIFIED"
+    },
+    {
+      "superstructure": "TBEAM",
+      "foundation": "bored_pile",
+      "packs": ["PACK-03", "PACK-04 (Substructure Pile Sheets sh05..sh11)"],
+      "status": "VERIFIED"
+    },
+    {
+      "superstructure": "TBEAM",
+      "foundation": "open_raft",
+      "packs": ["PACK-03", "PACK-01 (Abutment Open-Raft Sheets sh03..sh05 adapted)"],
+      "status": "VERIFIED"
+    },
+    {
+      "superstructure": "SPLATE",
+      "foundation": "bored_pile",
+      "packs": ["PACK-04"],
+      "status": "VERIFIED"
+    }
+  ]
+}

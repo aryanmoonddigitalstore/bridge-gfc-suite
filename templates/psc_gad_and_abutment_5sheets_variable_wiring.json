@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.1.0",
+  "audit_verification": {
+    "status": "100_PERCENT_PIXEL_VERIFIED",
+    "total_images_inspected": 638,
+    "total_images_in_pack": 638,
+    "skipped_images": 0,
+    "sheets_audited": 5,
+    "subcrop_method": "Every Full Sheet + Complete View Crop + 8-Part/16-Part ultra-HD sub-crop individually inspected via Vision",
+    "audit_date": "2026-12-15"
+  },
+  "bridge_type": "PSCI_GAD_AND_ABUTMENT_SUBSTRUCTURE_5SHEETS",
+  "source_zip": "45m_PSC_Girder_Bridge_Complete_and_Sub_Crops_HD.zip",
+  "calibration_benchmark_only_do_not_hardcode": {
+    "L_exp": 45000,
+    "L_c2c": 43500,
+    "e_brg": 750,
+    "ej_gap": 40,
+    "W": 8400,
+    "CW": 7500,
+    "cb_w": 450,
+    "nG": 3,
+    "sp": 3000,
+    "D_gir": 2800,
+    "ds": 220,
+    "wc": 65,
+    "camber_pct": 2.5,
+    "FRL_m": 1552.568,
+    "CapTop_m": 1549.046,
+    "GL_m": 1546.803,
+    "Founding_m": 1542.803,
+    "B_foot_L": 12500,
+    "L_toe": 2500,
+    "t_shaft": 1000,
+    "L_heel": 9000,
+    "H_foot_total": 2000,
+    "H_foot_edge": 1000,
+    "H_cap": 600,
+    "W_cap": 1700,
+    "t_dirt_wall": 300,
+    "t_ret_top": 450,
+    "t_ret_bot": 850,
+    "t_filter_media": 600,
+    "fck_sub": 35,
+    "fck_ped_stopper": 40,
+    "fy": 550,
+    "cover_cap_dw_ped": 45,
+    "cover_shaft_other": 50,
+    "cover_fdn_earth": 75
+  },
+  "cross_sheet_derived_wires": {
+    "H_super_crown": "wc + ds + D_gir",
+    "H_ped_brg_h1": "max(350, (FRL_m - CapTop_m)*1000 - H_super_crown - sp*(camber_pct/100))",
+    "H_ped_brg_h2": "H_ped_brg_h1 + sp*(camber_pct/100)",
+    "ped_plan_L": "b0 + 300",
+    "ped_plan_T": "l0 + 300",
+    "ped_height_t": "H_ped_brg - h_bearing",
+    "H_sub_total": "(CapTop_m - Founding_m) * 1000",
+    "H_shaft_clear": "H_sub_total - H_foot_total - H_cap",
+    "H_dirt_wall": "(FRL_m - CapTop_m) * 1000",
+    "B_foot_L": "L_toe + t_shaft + L_heel",
+    "B_foot_T": "W",
+    "H_trans_stopper": "H_ped_brg_h1 + 200",
+    "elastomer_pad": {"t_total": 14, "t_proj": 8, "t_embed": 6, "H_total": 150, "bevel": 6, "top_offset": 25}
+  },
+  "dynamic_rebar_rules": {
+    "Abutment_Footing_SH04": {
+      "f2_f2a": {"role": "Bottom Long Toe Main (full + curtailed 500mm past rear shaft)", "ref": "f2=32@290 alt w/ f2a=20@290 (eff 145mm)", "hook_up": 300},
+      "f4_f4a": {"role": "Top Long Cranked Heel Main (full + curtailed 500mm past front shaft)", "ref": "f4=32@145 alt w/ f4a=25@145 (eff 72.5mm)", "hook_down": 300},
+      "f1_f3": {"role": "Bottom & Top Transverse Dist Mats", "ref": "f1=12@125, f3=16@125", "hook": 300},
+      "f5_f6": {"role": "Side-Face Perimeter U-Bars (45-deg corner ticks)", "ref": "12Ø 2x3 NOS each", "return": 300},
+      "f7": {"role": "Cantilever Vertical Shear Links (toe & heel only)", "ref": "10Ø @ 290x290, double 180-deg hooks"}
+    },
+    "Abutment_Shaft_SH04": {
+      "s1_s1a": {"role": "Earth Face 1st & 2nd Layer Main Vertical (s1a curtailed ~0.6H) + 32Ø@1000 Spacer", "ref": "20@100 each, 400mm heel/cap bends"},
+      "s1b": {"role": "Traffic Face Vertical Main", "ref": "20@100, 300mm toe/cap bends"},
+      "s2": {"role": "End-Face Vertical C-Bars", "ref": "16Ø 2x10 NOS (@200), 300 hooks"},
+      "s3_s3a": {"role": "Earth & Traffic Horizontal Dist (PLACED OUTSIDE s1/s1b!)", "ref": "s3=20@100, s3a=12@100, 600mm returns"},
+      "s4": {"role": "Through-Shaft Cross-Ties (135-deg hooks both ends)", "ref": "10Ø @ 200 T x 200 V"}
+    },
+    "Abutment_Cap_And_Dirt_Wall_SH04": {
+      "c1_c2": {"role": "Cap Top & Bottom Longitudinal (c2 nested inside c1 350mm hooks)", "ref": "16Ø 13 NOS each"},
+      "c3_c4": {"role": "Cap Side-Face Horizontal Bars", "ref": "16Ø 3 NOS each face"},
+      "c5": {"role": "Cap Multi-Leg Closed Stirrups (OUTSIDE c1/c2)", "ref": "12Ø 8-legged (4 hoops) @ 150 c/c"},
+      "d1_d2": {"role": "Dirt Wall Earth & Traffic Vertical (anchored full depth to cap bottom)", "ref": "d1=16@100 (300 hook), d2=12@100 (100 hook)"},
+      "d3_d4_d5_d6_d7_d8": {"role": "Dirt Wall Dist, Top, Staggered Bracket Stirrups & 45-deg Soffit Hanger d8", "ref": "d3/d4=10@150, d5=16 3Nos, d6=10 2L@500 staggered, d7=12 5Nos, d8=12@100"}
+    },
+    "Return_Wall_SH05": {
+      "r2a_r3a": {"role": "Upper Zone (Dirt Wall H) Near/Earth Horizontal", "ref": "r2a=12@100, r3a=25@100 (500mm embed into dirt wall)"},
+      "r2_r3": {"role": "Lower Zone (Shaft H to Sloped Footing) Near/Earth Horizontal", "ref": "r2=12@100, r3=20@100 (anchored across full shaft)"},
+      "r4_r5": {"role": "Near/Earth Vertical Curtains into Footing Bottom", "ref": "r4=12@100, r5=20@100 (300 top / 500 bot)"},
+      "r1_r6_r7_r8_r9_r10_r11": {"role": "Top/Free-Edge Framing, 45-deg Haunch Bars & Cross-Links", "ref": "r1/r6=16 4Nos, r7/r9=10 2Nos, r8/r10=10@100, r11=10@200x200"}
+    },
+    "Pedestal_Stoppers_Meshes_SH04_SH05": {
+      "pedestal": {"vert": "32Ø @ 100 c/c inv-U both L-L & T-T, 500mm embed below cap top", "binders": "10Ø @ 150 outer + 2 orthogonal inner links"},
+      "m1": {"role": "Bearing Pedestal Bursting Mesh (2 layers @ 20 & 100mm, MS S250)", "ref": "8Ø 550x550 (37.5 edge + 75 pitch)"},
+      "m2": {"role": "Jacking Pad Bursting Mesh (2 layers @ 20 & 100mm, MS S250)", "ref": "8Ø 450x450 (6x75 bays)"},
+      "Ts1_Ts4": {"role": "Transverse Seismic Stopper (400mm embed, 500 L-legs)", "ref": "Ts1=20 5Nos, Ts2=2L 10@150, Ts3=4L cruciform 10@150, Ts4=16 3Nos"},
+      "Ls1_Ls4": {"role": "Longitudinal Seismic Stopper (600mm embed, 300 down dirt wall)", "ref": "Ls1=20 9Nos, Ls2=16 2Nos, Ls3=2L 10@150, Ls4=4L 10@150 (2 inner loops)"}
+    }
+  },
+  "concrete_and_ancillary_shapes_parametric": {
+    "1_tapered_open_footing": {
+      "profile": "Trapezoidal-top open footing with flat seat under abutment shaft",
+      "polygon_longitudinal": "[(0,0), (B_foot_L,0), (B_foot_L, H_foot_edge), (L_toe+t_shaft, H_foot_total), (L_toe, H_foot_total), (0, H_foot_edge)]",
+      "pcc_bed": "100mm M10/M15 PCC projecting 100..150mm all around footing perimeter"
+    },
+    "2_abutment_cap_with_rear_haunch": {
+      "profile": "Rectangular front cantilever (100mm) + shaft seat (t_shaft) + rear cantilever (570..600mm) with 45-deg triangular underside haunch (570..600 x H_cap)",
+      "depth_mm": "H_cap = 600"
+    },
+    "3_dirt_wall_and_approach_corbel": {
+      "profile": "Vertical dirt wall (t_dirt_wall=300, H=FRL-CapTop) + rear corbel bracket: 300mm horizontal projection, 300mm vertical seat step down from FRL, 300mm vertical face, 300x300 45-deg chamfered underside",
+      "expansion_joint_recess": "[X][X] 40mm strip-seal gap at top-front + 10mm vertical bituminous joint between approach slab and dirt wall"
+    },
+    "4_return_wall_battered_section": {
+      "profile": "Vertical outer/other face + linearly battered inner earth face tapering from t_ret_top (450mm) at FRL to t_ret_bot (850mm) at footing top",
+      "plan_junction_haunches": "300x300mm 45-deg inner corner haunches at both shaft-return and dirt-wall-return L-junctions"
+    },
+    "5_filter_media_600mm_conformal_wrap": {
+      "profile": "Continuous 600mm thick hexagonal/honeycomb-hatched granular filter wrap hugging rear of abutment shaft -> stepping around cap rear haunch -> rising vertically behind dirt wall -> wrapping 300x300 approach corbel chamfer -> terminating flush under 150mm approach PCC (plus full earth face of battered return walls)"
+    },
+    "6_approach_slab_and_pcc_step": {
+      "profile": "300mm thick RCC approach slab seated on dirt-wall corbel over 150mm thick M15 PCC levelling course (projecting 150mm beyond outer end of approach slab)"
+    },
+    "7_weep_holes_and_drainage": {
+      "weep_holes": "100mm dia pipes @ 1000x1000mm staggered grid sloping downward at 1V:20H toward draining face",
+      "deck_drainage_spouts": "Square grated collector boxes @ 5000mm c/c along both crash barrier edges + outer soffit drip course"
+    },
+    "8_bearing_pedestal_with_seat_recess": {
+      "plan_mm": "(b0 + 300) x (l0 + 300) centered on CL Bearing x CL Girder",
+      "height_mm": "t = H_ped_brg - h_bearing (h1=h3=350, h2=425 for 2.5% crown over 3.0m spacing)",
+      "top_profile": "Slight recessed/chamfered bearing seat step inside outer perimeter rim"
+    },
+    "9_seismic_stoppers_and_elastomer_pad": {
+      "longitudinal_stopper": "520(L) x 750(T) x 1200(MIN H) aligned at ±S_girder/2 (CL Jack) with front elastomer recess notch",
+      "transverse_stopper": "800(L) x 700(T) x 550(MIN H = 350 + 200 overlap) outboard of outer pedestals, 125mm girder gap",
+      "elastomer_buffer_pad": "14mm thick (8mm proj + 6mm recess), 150mm tall (6+138+6 with 6x6 45-deg bevels), 25mm below stopper top"
+    },
+    "10_quadrant_cone_and_retaining_toe": {
+      "profile": "1.5H:1V stone-pitched spill-through quadrant cones wrapping abutment ends with curved RCC retaining toe wall + 1:2 approach embankment side slope"
+    },
+    "11_psc_girder_support_vs_midspan": {
+      "midspan_polygon": "D=2800 (150 top flg + 100 top haunch + 2100 web@300 + 200 bot haunch + 250 bot flg@900; top_w=1000)",
+      "support_end_block": "Full 900mm solid rectangular web below 1000x150 top flange with 7-9 longitudinal flare transition lines"
+    }
+  },
+  "micro_cad_rules_verified_638_imgs": [
+    "Semicircular jump-arcs (⌢) at EVERY orthogonal range-line crossing so thin range arrows never ambiguously intersect.",
+    "Solid thick line = Top/Near/Other Face; Dashed thick line = Bottom/Far/Earth Face.",
+    "Single representative bar + thin range arrow |<---◎--->| with perpendicular stop ticks | and concentric ◎ at intersection.",
+    "45-degree curtailment slash ticks on curtailed bars (f2a, f4a, s1a) and co-linear overlapping bars (f5/f6, r1/r6, r4/r5).",
+    "Double-bordered 45-deg hatched face badges for EARTH FACE / OTHER FACE.",
+    "Enforce MIRRTEXT=0 so mirrored bubbles never print backwards (unlike original Sec G-G 'r2')."
+  ],
+  "consultant_discrepancies_guarded_never_reproduce": [
+    "GAD-01 Girder section title said '(FOR 40m. SPAN)' on 45m bridge -> pull span from master JSON.",
+    "GAD-02 Note 2 said '1 Lane Class A' on 7.5m 2-lane carriageway -> auto-enforce IRC:6 Table 6 (2 Lanes Class A or 1 Lane 70R).",
+    "GAD-02 Notes 3/17/21 mentioned Pile/Test Pile/Pier on single-span open footing -> filter notes by foundation_type & n_spans.",
+    "SUB-03 Abutment cap width had 4 conflicting values (1670..2000) & stopper heights 850 vs 1200/550 -> derive from single master JSON.",
+    "SUB-04 c5 text '8 LEGGED' vs 6-leg schematic; Detail-1 labeled d8 as '8b' -> generate all bubbles & leg counts from schedule dict.",
+    "SUB-05 Section G-G mirrored 'r2' text & drew 3 dots for 4-bar r1 -> enforce upright text & exact count."
+  ]
+}

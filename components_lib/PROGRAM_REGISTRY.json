@@ -1,0 +1,193 @@
+{
+  "schema_version": "2.3.0",
+  "updated_at": "2026-12-16",
+  "description": "Machine-readable registry of ready-made, sheet-independent, variable-driven Bridge Component CAD programs. Managed & evolved via scripts/skill_evolver.py.",
+  "programs": [
+    {
+      "id": "comp_gad_views",
+      "name": "Universal Multi-Span & Mixed-Type Bridge GAD (Elevation, Split Plan, RL Rail, Details A & B)",
+      "module": "components_lib.comp_gad_views",
+      "entry_function": "build_component",
+      "component_scope": "gad",
+      "supported_bridge_types": [
+        "SLAB",
+        "VSLAB",
+        "TBEAM",
+        "PSCI",
+        "BOX",
+        "BOXB",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH",
+        "CS",
+        "EXTRA",
+        "SUSP"
+      ],
+      "variables": [
+        "span_lengths_m",
+        "span_types",
+        "deck_w_m",
+        "cw_m",
+        "vertical_levels_matrix",
+        "transition_pier_audit"
+      ],
+      "outputs": [
+        "dxf",
+        "lsp",
+        "bbs_json",
+        "ai_guide_json"
+      ],
+      "version": "2.3.0",
+      "description": "Generates floating Elevation, Split Half-Top/Half-Sectional Plan, Vertical RL Datum Rail, and Enlarged Abutment/Pier Details for ANY single-span, multi-span, or 2+/3+ mixed-type bridge."
+    },
+    {
+      "id": "comp_superstructure",
+      "name": "All-Type Bridge Superstructure Component Program (RCC T-Beam, PSC I-Girder, Slab, Box, Box Culvert, Steel Plate/Box/Truss/Arch)",
+      "module": "components_lib.comp_superstructure",
+      "entry_function": "build_component",
+      "component_scope": "superstructure",
+      "supported_bridge_types": [
+        "SLAB",
+        "VSLAB",
+        "TBEAM",
+        "PSCI",
+        "BOX",
+        "BOXB",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH",
+        "CS",
+        "EXTRA",
+        "SUSP"
+      ],
+      "variables": [
+        "L_c2c_m",
+        "L_eff_brg_m",
+        "D_total_m",
+        "ds_m",
+        "bw_m",
+        "bulb_w_m",
+        "nG",
+        "sp",
+        "steel_spec",
+        "box_culvert_spec",
+        "solved_bars"
+      ],
+      "outputs": [
+        "dxf",
+        "lsp",
+        "bbs_json",
+        "ai_guide_json"
+      ],
+      "version": "2.3.0",
+      "description": "Builds floating 1:1 mm superstructure views (Elevation + Mid-Span/Support Cross-Sections + Curtailed Rebar / PT Cables / Structural Steel Fabrication Plates) driven strictly by solved Ast_req/Asv/s & variable relations."
+    },
+    {
+      "id": "comp_deck_diaphragm_bearings",
+      "name": "Deck Slab (Cambered), Crash Barrier, Cross-Girder Diaphragm & Bearings/Pedestals Program",
+      "module": "components_lib.comp_deck_diaphragm_bearings",
+      "entry_function": "build_component",
+      "component_scope": "deck_slab",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "variables": [
+        "overall_width_m",
+        "carriageway_width_m",
+        "slab_thk_m",
+        "wearing_coat_m",
+        "crash_barrier_w_m",
+        "nG",
+        "sp",
+        "camber_type",
+        "bearings",
+        "bearing_reactions"
+      ],
+      "outputs": [
+        "dxf",
+        "lsp",
+        "bbs_json",
+        "ai_guide_json"
+      ],
+      "version": "2.3.0",
+      "description": "Builds floating 1:1 mm Deck Slab (two-way/one-way camber, overlapping d2/d4 end bars, d8 hairpins, crash barrier), Cross-Girder Diaphragm (with jacking clearance), and Bearing Pedestals (serpentine mesh + Force Table)."
+    },
+    {
+      "id": "comp_substructure",
+      "name": "Pier Cap (Standard & Stepped Transition), Pier Shaft (Circ/Multi/Wall Cutwater) & Abutment/Wings/Approach Program",
+      "module": "components_lib.comp_substructure",
+      "entry_function": "build_component",
+      "component_scope": "substructure",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "variables": [
+        "piers",
+        "abutments",
+        "transition_pier_audit",
+        "solved_bars"
+      ],
+      "outputs": [
+        "dxf",
+        "lsp",
+        "bbs_json",
+        "ai_guide_json"
+      ],
+      "version": "2.3.0",
+      "description": "Builds floating 1:1 mm Standard or Stepped Transition Pier Cap (PC1-PC9, twin pedestals ±e_pier, step riser hangers), Pier Column/Wall Shaft (P1-P7 with 15% seismic hoops), and Abutment Stem/Dirt Wall/Wings/Approach Slab (A1-A8)."
+    },
+    {
+      "id": "comp_foundations",
+      "name": "IRC:78 Pile Cap & Bored Piles, Open/Raft Footing & Well Caisson Component Program",
+      "module": "components_lib.comp_foundations",
+      "entry_function": "build_component",
+      "component_scope": "foundation",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "variables": [
+        "fnd_kind",
+        "Dp",
+        "n_long",
+        "n_trans",
+        "pile_len_m",
+        "cap_h_m",
+        "scour_rl_m",
+        "foot_b_m",
+        "foot_l_m",
+        "solved_bars"
+      ],
+      "outputs": [
+        "dxf",
+        "lsp",
+        "bbs_json",
+        "ai_guide_json"
+      ],
+      "version": "2.3.0",
+      "description": "Builds floating 1:1 mm IRC:78 Pile Cap (strictly 3.0D pitch, >=150mm clear overhang, tc>=1.5D, 75mm cover/embedment) + Bored Pile Shaft (PP1/PP2 through Scour MSL), Open/Raft Footing (+150mm PCC), or Well Caisson."
+    }
+  ]
+}

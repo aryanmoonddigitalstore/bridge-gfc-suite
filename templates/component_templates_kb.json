@@ -1,0 +1,1314 @@
+{
+  "schema_version": "2.0.0",
+  "title": "Floating Sheet-Independent Bridge Component Templates & Variable-Relations Knowledge Base",
+  "philosophy": "Every bridge component template lives in pure 1:1 mm local coordinates (NEVER fixed to a sheet). Each template explicitly encodes (1) parametric variables, (2) engineering mathematical relations between variables, (3) every rebar's mark, IS:2502 shape, bend dims, cut-length formula, array path, and tangential placement inside enclosing stirrups, and (4) native AutoCAD DIMENSION chains, labels & range arrows. The Sheet Composer later places & scales ANY permutation of floating component views onto ISO A1/A3 sheets.",
+  "global_engineering_relations": {
+    "clear_cover_mm": {
+      "moderate": {
+        "superstructure": 40,
+        "deck": 40,
+        "substructure": 50,
+        "foundation": 75,
+        "piles": 75
+      },
+      "severe": {
+        "superstructure": 45,
+        "deck": 45,
+        "substructure": 55,
+        "foundation": 75,
+        "piles": 75
+      },
+      "very_severe": {
+        "superstructure": 50,
+        "deck": 50,
+        "substructure": 65,
+        "foundation": 75,
+        "piles": 75
+      },
+      "extreme": {
+        "superstructure": 75,
+        "deck": 75,
+        "substructure": 75,
+        "foundation": 75,
+        "piles": 75
+      }
+    },
+    "ld_factor_fe500d": {
+      "M25": 57,
+      "M30": 51,
+      "M35": 47,
+      "M40": 43,
+      "M45": 40,
+      "M50": 38,
+      "M55": 36,
+      "M60": 34
+    },
+    "seismic_hook_135_mm": "max(10 * dia, 75)",
+    "standard_hook_90_mm": "max(12 * dia, 100)",
+    "unit_weight_kg_per_m": "(dia ** 2) / 162.2",
+    "bar_area_mm2": "pi * (dia ** 2) / 4",
+    "tangential_dot_offset_mm": "stirrup_inner_face + dia_stirrup/2 + dia_main/2",
+    "min_clear_bar_gap_mm": "max(dia_main, 25, agg_size + 5)"
+  },
+  "component_templates": {
+    "rcc_tbeam": {
+      "component_scope": "superstructure",
+      "supported_bridge_types": [
+        "TBEAM"
+      ],
+      "floating_views": [
+        "elevation",
+        "section_midspan",
+        "section_support"
+      ],
+      "variables": [
+        "L_c2c_mm",
+        "L_eff_mm",
+        "L_girder_mm",
+        "D_total_mm",
+        "ds_mm",
+        "bw_mm",
+        "bulb_w_mm",
+        "bulb_h_mm",
+        "nG",
+        "girder_sp_mm",
+        "cover_mm",
+        "fck_mpa"
+      ],
+      "variable_relations": {
+        "d_web_mm": "D_total_mm - ds_mm",
+        "end_block_len_mm": "clamp(0.05 * L_c2c_mm, 1200, 2500)",
+        "shear_end_zone_mm": "max(0.15 * L_eff_mm, 2.0 * D_total_mm)",
+        "b_avail_bot_mm": "max(bulb_w_mm, bw_mm) - 2 * cover_mm - 2 * dia_G3",
+        "max_bars_per_layer": "max(2, floor((b_avail_bot_mm + max(dia_G1, 25)) / (dia_G1 + max(dia_G1, 25))))",
+        "bot_layers": "ceil(nos_G1 / max_bars_per_layer)",
+        "curtail_cut_x_mm": "max(0.15 * L_eff_mm, 0.22 * L_eff_mm - Ld_G1)",
+        "layer_pitch_v_mm": "max(dia_G1 + 25, 50)",
+        "skin_rows_each_face": "max(2, floor((d_web_mm - 300) / 250))"
+      },
+      "bars": [
+        {
+          "mark": "G1",
+          "zone": "Z1",
+          "role": "Bottom Flange Main Full-Length Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "L_girder_mm - 2*cover_mm + 2*max(12*dia, 150)",
+          "placement": "Strictly tangential inside G3 bottom stirrup leg; layered upwards by layer_pitch_v_mm"
+        },
+        {
+          "mark": "G1A",
+          "zone": "Z1",
+          "role": "Bottom Flange Curtailed Mid-Span Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "0.70 * L_girder_mm + 2*Ld",
+          "placement": "Upper bottom layer curtailed symmetrically at 0.15L beyond theoretical cut-off"
+        },
+        {
+          "mark": "G2",
+          "zone": "Z3",
+          "role": "Top Flange Compression / Hanger Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "L_girder_mm - 2*cover_mm + 2*max(12*dia, 120)",
+          "placement": "Tangential inside G3 top stirrup corners"
+        },
+        {
+          "mark": "G3",
+          "zone": "Z2",
+          "role": "Closed 4-Leg Vertical Web Shear Stirrups (Support End Zones)",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*((bw_mm - 2*cover_mm) + (D_total_mm - 2*cover_mm)) + 2*max(10*dia, 75)",
+          "placement": "Continuous LWPOLYLINE with smooth BULGE_135 corner hook; arrayed over both end shear zones"
+        },
+        {
+          "mark": "G3A",
+          "zone": "Z2",
+          "role": "Closed Vertical Web Shear Stirrups (Mid-Span Zone)",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*((bw_mm - 2*cover_mm) + (D_total_mm - 2*cover_mm)) + 2*max(10*dia, 75)",
+          "placement": "Arrayed over central 0.70L between end zones"
+        },
+        {
+          "mark": "G4",
+          "zone": "Z4",
+          "role": "Web Side-Face Shrinkage & Crack-Control Bars (Both Faces)",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "L_girder_mm - 2*cover_mm",
+          "placement": "Uniform vertical spacing <= 250 mm on both inner faces of G3 vertical legs"
+        }
+      ],
+      "dimension_rules": [
+        "Tier-1 Horizontal: end_block_len_mm, shear_end_zone_mm, mid_zone_mm, L_eff_mm (c/c bearings)",
+        "Tier-2 Horizontal: L_girder_mm (overall girder length), L_c2c_mm (c/c expansion joints)",
+        "Vertical Cross-Section: D_total_mm, ds_mm, d_web_mm, bulb_h_mm, bw_mm, bulb_w_mm, girder_sp_mm",
+        "Labels: Section cut marks A-A (Mid-Span) & B-B (Support), C/L of Bearing, C/L of Mid-Span, Zone-wise stirrup distribution arrows |<---●--->|"
+      ],
+      "pixel_verified_1000img_spec": {
+        "source": "RCC_T_GIRDER_11DXF_1000IMG_COMPLETE_RESEARCH.md (1000/1000 HD sub-crops, 0 skipped)",
+        "concrete_geometry_rules": {
+          "L_total": "L_eff + 2 * L_oh (L_oh = 500 mm precast / 280 mm normal)",
+          "L_flare": "3 * (B_bf - b_w_mid) [exact 1:6 horizontal web taper, e.g. 3*(625-300)=975 mm]",
+          "h_th_end": "h_th_mid * (B_tf - B_bf) / (B_tf - b_w_mid) [exact 1:2.5 zero-kink top haunch]",
+          "t_tf_edge_diff": "B_tf * crossfall [e.g. 800*0.025=20 mm -> 140/160 mm]",
+          "step_girder_soffit": "sp_g * crossfall [e.g. 3000*0.025=75 mm]",
+          "modular_3_4_5_girder_9003_TES": {
+            "3G": {
+              "W": 8600,
+              "CW": 7500,
+              "sp_g": 2500,
+              "L_cant": 1800,
+              "D": 2000,
+              "bw": 325,
+              "bf_bot": 625,
+              "t_slab": 250
+            },
+            "4G": {
+              "W": 12100,
+              "CW": 11000,
+              "sp_g": 2650,
+              "L_cant": 2075,
+              "D": 2000,
+              "bw": 325,
+              "bf_bot": 625,
+              "t_slab": 250
+            },
+            "5G": {
+              "W": 14750,
+              "CW": 13650,
+              "sp_g": 2650,
+              "L_cant": 2075,
+              "D": 2000,
+              "bw": 325,
+              "bf_bot": 625,
+              "t_slab": 250
+            },
+            "camber_dl_mm": {
+              "delta1_L2": 9,
+              "delta2_L4": 6
+            }
+          }
+        },
+        "rebar_schedule_01_to_13a": {
+          "01": "6-T32 full span Tier-1 U-bar (400 up-returns, 72+80+83+155+83+80+72=625)",
+          "02": "2-T32 full span Tier-2 outer pair (32mm spacer bar @ 1000 c/c)",
+          "2a": "2-T32 Tier-2 inner curtailed @ flare-end + 1200 mm sloped splay",
+          "2b": "2-T32 Tier-2 mid curtailed @ 0.25L + 1200 mm sloped splay",
+          "05_5a": "T10 @ 200 (mid) / 100 (flare) crossed-X bottom bulb confinement stirrups",
+          "06_6a": "6-T10 (mid) / 6-T12 (end L-bar) top flange upper bars, 1000 mm splayed lap",
+          "07_7a": "2+2-T10 top flange lower/haunch bars, 1000 mm splayed lap",
+          "08_09": "T10 @ 200 EF side-face bars (09 end-block + flare + 1500 mm X-lap with 08)",
+          "10_10a_11": "2L-T10@200 (mid) / 2L-T16@100 (10a inner flare + 11 variable-width outer end-block), 135-deg seismic hooks projecting into deck",
+          "12_12a": "T10 @ 200 (mid) / 100 (end+flare) inverted crossed-X top-flange confinement",
+          "13_13a": "T10 @ 200 (mid) / 100 (end+flare) 180-deg horizontal top-flange U-ties",
+          "mesh_type_A": "2 layers 8mm serpentine 450x450 mm (37.5 + 5@75 + 37.5) above bearing"
+        },
+        "lifting_lug_spec": {
+          "location": "on CL bearing/diaphragm (500 mm from girder end)",
+          "strands": "4 NOS 12.7mm DIA STRAND + RIGID METAL SADDLE FOR LIFTING",
+          "protrusion_above_top_mm": 180,
+          "anchorage_L_tail_mm": 250,
+          "soffit_clearance_mm": 200
+        }
+      }
+    },
+    "psc_igirder": {
+      "component_scope": "superstructure",
+      "supported_bridge_types": [
+        "PSCI"
+      ],
+      "floating_views": [
+        "elevation_rebar_and_cables",
+        "section_midspan_bulb",
+        "section_endblock_anchorage"
+      ],
+      "variables": [
+        "L_c2c_mm",
+        "L_eff_mm",
+        "L_girder_mm",
+        "D_total_mm",
+        "ds_mm",
+        "bw_mm",
+        "bulb_w_mm",
+        "bulb_h_mm",
+        "nG",
+        "girder_sp_mm",
+        "cover_mm",
+        "Ap_req_mm2"
+      ],
+      "variable_relations": {
+        "D_girder_mm": "D_total_mm - ds_mm",
+        "end_block_len_mm": "clamp(0.05 * L_c2c_mm, 1500, 3000)",
+        "flare_len_mm": "clamp(0.05 * L_c2c_mm, 1200, 2500)",
+        "total_strands": "max(12, ceil(Ap_req_mm2 / 140.0))",
+        "n_cables": "max(2, min(6, ceil(total_strands / 12)))",
+        "strands_per_cable": "ceil(total_strands / n_cables)",
+        "cable_y_mid_bot_mm": "max(140, 0.10 * D_girder_mm)",
+        "cable_y_end_top_mm": "min(D_girder_mm - 260, 0.78 * D_girder_mm)",
+        "cable_tan_theta": "(y_end - y_mid) / (0.5 * L_curve + L_straight)  [STRICTLY > 0 deg, zero negative angles!]"
+      },
+      "bars": [
+        {
+          "mark": "G1",
+          "zone": "Z1",
+          "role": "Untensioned Bottom Bulb Longitudinal Skin Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "L_girder_mm - 2*cover_mm + 2*max(12*dia, 150)",
+          "placement": "Tangential inside bottom bulb closed loop G5"
+        },
+        {
+          "mark": "G2",
+          "zone": "Z3",
+          "role": "Top Flange Precast Longitudinal Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "L_girder_mm - 2*cover_mm",
+          "placement": "Top flange precast concrete below cast-in-situ interface"
+        },
+        {
+          "mark": "G3",
+          "zone": "Z2",
+          "role": "Web Vertical Shear & Interface Shear Stirrups (End/Mid Zones)",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*((bw_mm - 2*cover_mm) + (D_girder_mm + 140 - 2*cover_mm)) + 2*max(10*dia, 75)",
+          "placement": "Projecting 140mm above precast top into cast-in-situ deck slab for composite interface shear!"
+        },
+        {
+          "mark": "G4",
+          "zone": "Z4",
+          "role": "Web Side-Face Longitudinal Bars (Both Faces)",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "L_girder_mm - 2*cover_mm",
+          "placement": "Distributed vertically inside G3 web legs"
+        },
+        {
+          "mark": "G5",
+          "zone": "Z5",
+          "role": "End-Block Anchorage Bursting Mesh (M1) & Helical Spirals",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*((bulb_w_mm - 2*cover_mm) + (D_girder_mm - 2*cover_mm)) + 2*max(10*dia, 75)",
+          "placement": "Closely spaced @ 75-100mm c/c in end_block_len_mm strictly clearing PT cable ducts"
+        }
+      ],
+      "dimension_rules": [
+        "Tier-1 Horizontal: end_block_len_mm, flare_len_mm, L_eff_mm",
+        "Tier-2 Horizontal: L_girder_mm, L_c2c_mm",
+        "Cable Ordinate Labels: Positive emergence angles (deg), Mid-span & End-block duct Y-ordinates, Number of Cables & Strands (15.2mm 1860 MPa)"
+      ]
+    },
+    "rcc_solid_slab": {
+      "component_scope": "superstructure",
+      "supported_bridge_types": [
+        "SLAB",
+        "VSLAB"
+      ],
+      "floating_views": [
+        "longitudinal_section",
+        "transverse_cross_section",
+        "plan_bottom_mat"
+      ],
+      "variables": [
+        "L_c2c_mm",
+        "L_eff_mm",
+        "D_total_mm",
+        "deck_w_mm",
+        "cw_mm",
+        "cb_w_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "d_eff_mm": "D_total_mm - cover_mm - dia_G1/2",
+        "edge_band_w_mm": "max(cb_w_mm + 300, 800)",
+        "dist_steel_min_mm2_m": "max(0.20 * Ast_main, Ast_min)",
+        "chair_spc_mm": "1000"
+      },
+      "bars": [
+        {
+          "mark": "G1",
+          "zone": "Z1",
+          "role": "Bottom Main Longitudinal Flexural Bars (Full + Curtailed)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "L_c2c_mm - 50 - 2*cover_mm + 2*(D_total_mm - 2*cover_mm)",
+          "placement": "Full deck width bottom mat at cover_mm above soffit"
+        },
+        {
+          "mark": "G2",
+          "zone": "Z3",
+          "role": "Top Longitudinal Distribution / Hogging Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "L_c2c_mm - 50 - 2*cover_mm + 2*(D_total_mm - 2*cover_mm)",
+          "placement": "Top face below waterproofing/wearing coat"
+        },
+        {
+          "mark": "G3",
+          "zone": "Z4",
+          "role": "Bottom & Top Transverse Distribution Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "deck_w_mm - 2*cover_mm",
+          "placement": "Orthogonal above G1 and below G2"
+        },
+        {
+          "mark": "G4",
+          "zone": "Z2",
+          "role": "Vertical Shear Links & Edge Beam Stirrups",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*(edge_band_w_mm + D_total_mm - 4*cover_mm) + 2*max(10*dia, 75)",
+          "placement": "Along both outer edge stiffening zones under crash barriers"
+        }
+      ],
+      "dimension_rules": [
+        "Slab Multi-Tier Dim Rule: Tier-1 clear spans, overhang/crash barrier widths; Tier-2 overall deck_w_mm and L_c2c_mm; Vertical D_total_mm + 65mm wearing coat + camber 2.5%"
+      ]
+    },
+    "psc_box_girder": {
+      "component_scope": "superstructure",
+      "supported_bridge_types": [
+        "BOX"
+      ],
+      "floating_views": [
+        "elevation_profile",
+        "box_cross_section_midspan",
+        "box_cross_section_diaphragm"
+      ],
+      "variables": [
+        "L_c2c_mm",
+        "D_total_mm",
+        "deck_w_mm",
+        "w_top_box_mm",
+        "w_bot_box_mm",
+        "top_slab_mm",
+        "bot_slab_mm",
+        "web_thk_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "cant_wing_mm": "(deck_w_mm - w_top_box_mm) / 2",
+        "cell_clear_h_mm": "D_total_mm - top_slab_mm - bot_slab_mm",
+        "web_slope_dx_mm": "(w_top_box_mm - w_bot_box_mm) / 2"
+      },
+      "bars": [
+        {
+          "mark": "G1",
+          "zone": "Z1",
+          "role": "Bottom Soffit Slab Longitudinal Bars (Top & Bot Mats)",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "L_c2c_mm - 2*cover_mm",
+          "placement": "Both faces of bottom box slab"
+        },
+        {
+          "mark": "G2",
+          "zone": "Z3",
+          "role": "Top Deck Slab & Cantilever Wing Transverse/Long Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "deck_w_mm - 2*cover_mm + 2*(top_slab_mm - 2*cover_mm)",
+          "placement": "Continuous across cantilevers and top cell"
+        },
+        {
+          "mark": "G3",
+          "zone": "Z2",
+          "role": "Inclined Web Closed Shear Stirrups (Both Webs)",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*(web_thk_mm + D_total_mm - 4*cover_mm) + 2*max(10*dia, 75)",
+          "placement": "Closed loops running along inclined webs"
+        },
+        {
+          "mark": "G4",
+          "zone": "Z4",
+          "role": "Bottom Slab Transverse Frame Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "w_bot_box_mm - 2*cover_mm + 2*450",
+          "placement": "Transverse frame continuity into inclined webs"
+        }
+      ],
+      "dimension_rules": [
+        "Outer deck_w_mm, cant_wing_mm, w_top_box_mm, w_bot_box_mm, D_total_mm, top_slab_mm, bot_slab_mm, web_thk_mm, corner haunches"
+      ]
+    },
+    "rcc_box_culvert": {
+      "component_scope": "box_culvert",
+      "supported_bridge_types": [
+        "BOXB"
+      ],
+      "floating_views": [
+        "barrel_cross_section",
+        "longitudinal_section",
+        "plan_view"
+      ],
+      "variables": [
+        "n_cells",
+        "Lc_mm",
+        "Hc_mm",
+        "ts_mm",
+        "tb_mm",
+        "tw_mm",
+        "deck_w_mm",
+        "haunch_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "total_len_mm": "n_cells * Lc_mm + (n_cells + 1) * tw_mm",
+        "total_h_mm": "Hc_mm + ts_mm + tb_mm",
+        "haunch_mm": "max(300, round(0.10 * Lc_mm))"
+      },
+      "bars": [
+        {
+          "mark": "BX1",
+          "zone": "Z1",
+          "role": "Top & Bottom Slab Main Inner Tension Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "total_len_mm - 2*cover_mm + 2*(tb_mm - 2*cover_mm)",
+          "placement": "Inner faces of top & bottom slabs"
+        },
+        {
+          "mark": "BX2",
+          "zone": "Z3",
+          "role": "Outer Frame U-Bars (Top/Outer Walls/Bottom Raft)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "total_len_mm - 2*cover_mm + 2*(total_h_mm - 2*cover_mm)",
+          "placement": "Outer continuous tension face across corners"
+        },
+        {
+          "mark": "BX3",
+          "zone": "Z2",
+          "role": "Outer & Interior Vertical Wall Main Bars (Both Faces)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "total_h_mm - 2*cover_mm + 2*max(40*dia, 600)",
+          "placement": "Both faces of all (n_cells+1) walls anchored into top/bot slabs"
+        },
+        {
+          "mark": "BX4",
+          "zone": "Z4",
+          "role": "Longitudinal Distribution Bars & 45-deg Corner Haunch Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "deck_w_mm - 2*cover_mm",
+          "placement": "Along barrel width on all slab/wall faces + diagonal haunch bars"
+        }
+      ],
+      "dimension_rules": [
+        "Clear cell spans Lc_mm, wall thicknesses tw_mm, total_len_mm, clear vent height Hc_mm, ts_mm, tb_mm, haunch_mm, 150mm M15 PCC"
+      ]
+    },
+    "steel_plate_composite": {
+      "component_scope": "superstructure",
+      "supported_bridge_types": [
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH",
+        "CS",
+        "EXTRA",
+        "SUSP"
+      ],
+      "floating_views": [
+        "elevation_girder_stiffeners",
+        "cross_section_composite",
+        "splice_and_stud_detail"
+      ],
+      "variables": [
+        "L_c2c_mm",
+        "L_eff_mm",
+        "D_total_mm",
+        "ds_mm",
+        "nG",
+        "girder_sp_mm",
+        "bft_mm",
+        "tft_mm",
+        "bfb_mm",
+        "tfb_mm",
+        "hw_mm",
+        "tw_mm",
+        "steel_grade"
+      ],
+      "variable_relations": {
+        "D_steel_mm": "hw_mm + tft_mm + tfb_mm",
+        "n_panels": "max(8, min(24, round(L_eff_mm / max(1500, 1.35 * hw_mm))))",
+        "panel_len_mm": "L_eff_mm / n_panels",
+        "stud_dia_mm": "22",
+        "stud_h_mm": "min(150, ds_mm - 65)",
+        "stud_pitch_mm": "clamp(floor((3 * 380.1 * 1000) / max(600, Asv_stud_req)), 100, 300)",
+        "steel_wt_kg_per_m_per_girder": "(bft_mm*tft_mm + bfb_mm*tfb_mm + hw_mm*tw_mm) * 7.85e-3 * 1.15"
+      },
+      "bars": [],
+      "steel_items": [
+        {
+          "mark": "ST-TF",
+          "role": "Top Flange Plate",
+          "spec": "bft_mm x tft_mm x L_girder_mm"
+        },
+        {
+          "mark": "ST-BF",
+          "role": "Bottom Flange Plate",
+          "spec": "bfb_mm x tfb_mm x L_girder_mm"
+        },
+        {
+          "mark": "ST-WB",
+          "role": "Web Plate",
+          "spec": "hw_mm x tw_mm x L_girder_mm"
+        },
+        {
+          "mark": "ST-BS",
+          "role": "End Bearing & Intermediate Vertical Stiffeners",
+          "spec": "16mm/12mm plates @ panel_len_mm c/c"
+        },
+        {
+          "mark": "ST-XB",
+          "role": "Cross-Frame K-Bracing & End Diaphragm",
+          "spec": "ISMC / ISA angles at supports & intermediate bays"
+        },
+        {
+          "mark": "ST-SD",
+          "role": "Headed Shear Connectors (IRC:22)",
+          "spec": "3-row Ø22mm x stud_h_mm @ stud_pitch_mm c/c"
+        }
+      ],
+      "dimension_rules": [
+        "L_eff_mm, panel_len_mm, D_steel_mm, hw_mm, ds_mm, bft_mm x tft_mm, bfb_mm x tfb_mm, tw_mm, girder_sp_mm, camber haunch cushion"
+      ],
+      "pixel_verified_1272img_spec": {
+        "steel_grade": "Fe410WB (IS:2062-2004) / E350",
+        "concrete_deck_mpa": 35,
+        "rebar_grade": "Fe500 (IS:1786)",
+        "t_deck_mm": 250,
+        "t_wc_mm": 65,
+        "depth_rules": {
+          "25m_span_mm": 1600,
+          "36m_span_mm": 2100,
+          "L_brg_over_D": [
+            15.0,
+            16.67
+          ]
+        },
+        "stepped_pier_pedestal_rule": "delta_H_ped = abs(D_span2 - D_span1)",
+        "cross_frames_per_span": {
+          "25m": {
+            "end": 2,
+            "inter": 4,
+            "splices": 4
+          },
+          "36m": {
+            "end": 2,
+            "inter": 6,
+            "splices": 5
+          }
+        },
+        "end_cross_girder": "Solid-web bolted (3-col x 9-row bolts) + CL JACK @ 700 mm from CL BRG + headed shear studs",
+        "exp_joint_mm": 50,
+        "e_brg_pier_mm": 500,
+        "e_brg_abut_mm": 475,
+        "bearings": "POT-PTFE (IRC:83 Part III-2002), Fixed-Free cascade per span",
+        "clear_covers_mm": {
+          "super": 50,
+          "sub": 50,
+          "pile": 50,
+          "pile_cap": 75
+        },
+        "lap_bond_rules": {
+          "Ld_min": "40*d",
+          "L_lap": "72*d",
+          "max_lap_pct": 50
+        }
+      }
+    },
+    "deck_slab_barrier": {
+      "component_scope": "deck_slab",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "floating_views": [
+        "transverse_section_camber",
+        "plan_rebar_layout",
+        "crash_barrier_detail"
+      ],
+      "variables": [
+        "deck_w_mm",
+        "cw_mm",
+        "ds_mm",
+        "wc_mm",
+        "cb_w_mm",
+        "cb_h_mm",
+        "nG",
+        "girder_sp_mm",
+        "fp_count",
+        "fp_w_mm",
+        "camber_type",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "cant_mm": "max(450, (deck_w_mm - (nG - 1) * girder_sp_mm) / 2)",
+        "camber_rise_mm": "round(0.025 * (cw_mm / 2)) if camber_type == 'two_way' else round(0.025 * cw_mm)",
+        "d2_down_leg_mm": "ds_mm - 2 * cover_mm",
+        "d4_up_leg_mm": "ds_mm - 2 * cover_mm - 20",
+        "d8_hairpin_leg_mm": "cant_mm + 0.5 * girder_sp_mm"
+      },
+      "bars": [
+        {
+          "mark": "D1",
+          "zone": "Z1",
+          "role": "Bottom Transverse Main Flexural Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "deck_w_mm - 2*cover_mm + 2*d4_up_leg_mm",
+          "placement": "Bottom face spanning across girders (separate L-up end bar, NEVER fused with D2!)"
+        },
+        {
+          "mark": "D2",
+          "zone": "Z3",
+          "role": "Top Transverse Main & Cantilever Hogging Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "deck_w_mm - 2*cover_mm + 2*d2_down_leg_mm",
+          "placement": "Top face with outer 90-deg down-leg overlapping D1 at cantilever tip"
+        },
+        {
+          "mark": "D3",
+          "zone": "Z4",
+          "role": "Bottom & Top Longitudinal Distribution Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "L_span_mm - 2*cover_mm",
+          "placement": "Longitudinal inside D1/D2 mats"
+        },
+        {
+          "mark": "D4",
+          "zone": "Z1",
+          "role": "Cantilever Edge U-Hairpin Bars (Both Edges)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "2*d8_hairpin_leg_mm + (ds_mm - 2*cover_mm)",
+          "placement": "Enclosing cantilever tips with crash barrier starter anchorage"
+        },
+        {
+          "mark": "D5",
+          "zone": "Z4",
+          "role": "IRC:5 New Jersey Crash Barrier Vertical Loop & Long. Bars",
+          "shape_code": "51",
+          "hook_deg": 90,
+          "cut_formula": "2*(cb_h_mm + cb_w_mm - 2*cover_mm) + 450",
+          "placement": "Anchored into deck cantilever edge"
+        }
+      ],
+      "dimension_rules": [
+        "Deck Slab Rule: overall deck_w_mm, cw_mm, cb_w_mm, fp_w_mm, cant_mm, girder_sp_mm chain, ds_mm, 65mm wearing coat, 2.5% crossfall arrows"
+      ],
+      "pixel_verified_1000img_spec": {
+        "concrete_rules": {
+          "t_deck_mm": "210-250 (end-thickened to 400 over 830 mm + 1:3 haunch 570 mm = 1400 mm)",
+          "cantilever_tip_detail_X": "245 mm edge, 25 mm soffit step-up, 325 mm soffit (150 + 25 drip groove + 150)",
+          "plan_convention": "Left half = HALF TOP REINF (dashed blue), Right half = HALF BOTTOM REINF (solid blue)",
+          "lap_rule": "Lap = K * 40d (K=1.0/1.15/1.40/1.50), max 50% lapped at a section, 600 mm staggered laps"
+        },
+        "rebar_schedule_1_to_15": {
+          "1_1a_2": "T12 @ 110 c/c transverse top / extra cant+1000 / bottom (100 hooks, 600 staggered lap)",
+          "3": "2x4-T10 longitudinal haunch bars",
+          "4_5": "T10 @ 200 longitudinal top U (200 legs) / bottom straight",
+          "6_6a": "T8 @ 200 V-shaped transverse haunch bars (700 / varies in flare)",
+          "7_7a_7b": "3-T16 each side (max sp 150 mm) cantilever/barrier edge longitudinal",
+          "8_9": "T10 @ 200 extra top longitudinal (3000 mm end / 4000 mm midspan)",
+          "10_11": "2-T16 each side top/bot at exp. joint recess",
+          "12": "T12 @ 200 bent longitudinal soffit bar following end thickening",
+          "13": "11-T12 transverse bottom in thickened end zone",
+          "14": "18-T12 (9 outer + 9 inner NJ face) longitudinal crash barrier bars",
+          "15": "T12 @ 150 c/c two-piece NJ crash barrier stirrup anchored into deck bottom mat"
+        }
+      }
+    },
+    "cross_girder_diaphragm": {
+      "component_scope": "cross_girder",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI"
+      ],
+      "floating_views": [
+        "elevation_transverse",
+        "section_end_xg"
+      ],
+      "variables": [
+        "deck_w_mm",
+        "nG",
+        "girder_sp_mm",
+        "D_total_mm",
+        "ds_mm",
+        "xg_bw_mm",
+        "xg_bot_clr_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "xg_depth_mm": "D_total_mm - ds_mm - xg_bot_clr_mm",
+        "xg_len_mm": "(nG - 1) * girder_sp_mm + 600"
+      },
+      "bars": [
+        {
+          "mark": "XG1",
+          "zone": "Z1",
+          "role": "Diaphragm Bottom Main Flexural & Jacking Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "xg_len_mm - 2*cover_mm + 2*300",
+          "placement": "Bottom face with 260mm soffit bearing/jacking clearance"
+        },
+        {
+          "mark": "XG2",
+          "zone": "Z3",
+          "role": "Diaphragm Top Continuous Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "xg_len_mm - 2*cover_mm + 2*300",
+          "placement": "Top face passing into deck soffit"
+        },
+        {
+          "mark": "XG3",
+          "zone": "Z2",
+          "role": "Diaphragm Closed Shear Stirrups",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*(xg_bw_mm + xg_depth_mm - 4*cover_mm) + 2*max(10*dia, 75)",
+          "placement": "Closed loops across full clear bays between girders"
+        }
+      ],
+      "dimension_rules": [
+        "xg_len_mm, girder_sp_mm bays, xg_depth_mm, xg_bot_clr_mm (260mm jacking clearance), xg_bw_mm"
+      ],
+      "pixel_verified_1000img_spec": {
+        "concrete_rules": {
+          "thickness_mm": "300 (skew precast) / 325 (normal 9003/TES)",
+          "soffit_clearance_mm": "250 above main girder soffit (stepped by sp_g*crossfall at mid-bay)",
+          "jacking_pads": "6x 100t jacks (2/bay) @ 800 mm from girder CL (1500 c/c), etched on soffit"
+        },
+        "rebar_schedule_1_to_11a": {
+          "1": "3-T32 full-width top L1 inverted-U (150 hooks)",
+          "2_3": "2-T32 top L2 ext/central bay",
+          "5_6": "3-T20 bottom L1 through-web dowels (1900 proj, 400 end up-bend, adjust around anchorages)",
+          "7_8": "2-T20 bottom L2 (230 above L1)",
+          "9_10": "2L-T16 @ 125 c/c bay stirrups (135-deg hooks)",
+          "9a": "4 nos 2L-T12 in 400 mm girder-face end zones",
+          "9b": "4 nos 2L-T12 open C-bars (400 legs) inside main girder webs",
+          "11_11a": "4-T12 EF side-face bars equally spaced",
+          "jack_mesh": "2 layers 8mm serpentine 300x225 mm @ 75 c/c (37.5 edge)"
+        }
+      }
+    },
+    "bearings_pedestals_joints": {
+      "component_scope": "bearings",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "floating_views": [
+        "pedestal_plan_and_section",
+        "bearing_force_schedule_table"
+      ],
+      "variables": [
+        "brg_w_mm",
+        "brg_l_mm",
+        "brg_h_mm",
+        "ped_w_mm",
+        "ped_l_mm",
+        "ped_h_mm",
+        "ej_gap_mm",
+        "stopper_gap_mm"
+      ],
+      "variable_relations": {
+        "ped_w_mm": "max(ped_w_mm, brg_w_mm + 300)",
+        "ped_l_mm": "max(ped_l_mm, brg_l_mm + 300)",
+        "stopper_gap_mm": "50"
+      },
+      "bars": [
+        {
+          "mark": "BP1",
+          "zone": "Z1",
+          "role": "Bearing Pedestal Serpentine Bursting Mesh (3-4 Layers)",
+          "shape_code": "60",
+          "hook_deg": 180,
+          "cut_formula": "4*(ped_w_mm - 2*40) + 4*(ped_l_mm - 2*40)",
+          "placement": "Continuous orthogonal BULGE_180_CCW serpentine S-bend mesh (zero duplicate corner dots!)"
+        },
+        {
+          "mark": "BP2",
+          "zone": "Z2",
+          "role": "Pedestal Vertical U-Stirrups Anchored into Cap",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "2*(ped_h_mm + 400) + (ped_w_mm - 80)",
+          "placement": "Anchored 400mm into Pier/Abutment Cap"
+        }
+      ],
+      "dimension_rules": [
+        "brg_w x brg_l x brg_h, ped_w x ped_l x ped_h, 50mm seismic stopper gap, complete SLS/ULS Vmax/Vmin/HL/HT table"
+      ],
+      "pixel_verified_1000img_spec": {
+        "elastomeric_bearing_irc83_part2": {
+          "pedestal_mm": [
+            650,
+            800
+          ],
+          "bearing_mm": [
+            350,
+            500,
+            68
+          ],
+          "margin_mm": 150,
+          "ms_plates_is226": "338 x 488 x 5 mm (4-5 plates, 6 mm side/top/bot cover, 12 mm internal elastomer)",
+          "elastomer_spec": "Chloroprene, 60+-5 IRHD, Tensile>=17 MPa, Elong>=400%, CompSet<=35%, G=0.8-1.2 MPa, Adhesion>=7 kN/m",
+          "epoxy_mortar_bedding_mm": [
+            6,
+            25
+          ]
+        },
+        "serpentine_bursting_meshes": {
+          "jack_mesh": "425 x 425 mm, 8mm @ 75 c/c (25 + 5@75 + 25, 6 legs/dir, R_bend=37.5)",
+          "pedestal_mesh": "575 x 575 mm, 8mm @ 75 c/c (25 + 7@75 + 25, 8 legs/dir, R_bend=37.5, L_cut~5025 mm/dir)"
+        }
+      }
+    },
+    "pier_cap_and_shaft": {
+      "component_scope": "pier_cap",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "floating_views": [
+        "pier_elevation",
+        "pier_cap_side_section",
+        "pier_shaft_cross_section"
+      ],
+      "variables": [
+        "cap_L_trans_mm",
+        "cap_w_long_mm",
+        "cap_h_mm",
+        "is_stepped_cap",
+        "step_drop_mm",
+        "e_pier_mm",
+        "n_cols",
+        "col_dia_mm",
+        "shaft_h_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "cap_cant_mm": "max(600, (cap_L_trans_mm - (n_cols - 1)*col_sp_mm - col_dia_mm)/2)",
+        "hinge_zone_mm": "max(col_dia_mm, shaft_h_mm / 6.0, 450.0)",
+        "hinge_hoop_spc_mm": "min(100, 6 * dia_P1, floor(col_dia_mm / 4))",
+        "cap_embed_mm": "max(45 * dia_P1, 800)"
+      },
+      "bars": [
+        {
+          "mark": "PC1",
+          "zone": "Z1",
+          "role": "Pier Cap Top Cantilever Main Tension Bars (L1)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "cap_L_trans_mm - 2*cover_mm + 2*(cap_h_mm - 2*cover_mm - 150)",
+          "placement": "Full top face of pier cap with 90-deg end return"
+        },
+        {
+          "mark": "PC3",
+          "zone": "Z3",
+          "role": "Pier Cap Bottom Soffit Compression / Tie Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "cap_L_trans_mm - 2*cover_mm + 2*350",
+          "placement": "Bottom face along tapered/flat soffit"
+        },
+        {
+          "mark": "PC4",
+          "zone": "Z2",
+          "role": "Pier Cap 6-Leg Closed Vertical Shear Stirrups",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*(cap_w_long_mm + cap_h_mm - 4*cover_mm) + 2*max(10*dia, 75)",
+          "placement": "Arrayed across pier cap length (two heights if stepped cap!)"
+        },
+        {
+          "mark": "PC5",
+          "zone": "Z4",
+          "role": "Pier Cap Side-Face Horizontal Skin Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "cap_L_trans_mm - 2*cover_mm",
+          "placement": "Both faces @ <= 200mm vertical pitch"
+        },
+        {
+          "mark": "PC8",
+          "zone": "Z5",
+          "role": "Stepped Transition Cap Vertical Riser Hanger Loops (When Stepped)",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*(cap_h_mm + step_drop_mm - 2*cover_mm) + 800",
+          "placement": "Vertical closed hanger loops directly at step riser resisting M_unbal"
+        },
+        {
+          "mark": "P1",
+          "zone": "Z1",
+          "role": "Pier Column Perimeter Main Vertical Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "shaft_h_mm + cap_embed_mm + 900",
+          "placement": "Circular ring strictly inside P3 spiral/hoops with Ld into cap & foundation"
+        },
+        {
+          "mark": "P3",
+          "zone": "Z2",
+          "role": "Pier Column 3-Zone Transverse Confining Hoops (15% Plastic Hinge)",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "pi*(col_dia_mm - 2*cover_mm) + 2*max(10*dia, 75) + 45*dia",
+          "placement": "Tight @ hinge_hoop_spc_mm in top/bot 15% plastic hinge zones, relaxed in mid shaft"
+        }
+      ],
+      "dimension_rules": [
+        "cap_L_trans_mm, col_sp_mm, cap_cant_mm, cap_w_long_mm, ±e_pier_mm twin seats, step_drop_mm, cap_h_mm, shaft_h_mm, col_dia_mm, 15% plastic hinge zones"
+      ],
+      "pixel_verified_1272img_spec": {
+        "shaft_thk_mm": 1200,
+        "cutwater_R_mm": 600,
+        "cap_w_mm": 2200,
+        "cap_h_mm": 750,
+        "pedestal_mm": [
+          2000,
+          1000
+        ],
+        "shaft_bars": {
+          "1_1a": "Paired face vertical C/L-bars (300 outward L-hook in pile cap & pier cap)",
+          "2": "Closed stadium/racetrack perimeter horizontal binder",
+          "3": "Cutwater nose vertical bars (10-11/arc)",
+          "4": "10mm 180-deg staggered cross-links @ 236 H x 400 V (LVL G/H)"
+        },
+        "pier_cap_and_pedestal_bars_1_to_8": {
+          "1": "19-16mm top inv-U",
+          "2": "11-16mm bot U",
+          "3": "5-16mm side-face",
+          "4": "12mm@150 6-leg closed tapered stirrup assembly (1 outer + 2 inner, 135-deg hooks)",
+          "5_6": "12mm@75 orthogonal pedestal inv-U anchored into pier cap",
+          "7": "10mm@125 closed pedestal horizontal ties",
+          "8": "8mm@75 3-layer serpentine mesh (A-100)x(B-100), 20mm top cover, 50mm layer spacing, 37.5mm edge"
+        }
+      }
+    },
+    "abutment_wings_approach": {
+      "component_scope": "abutment",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "floating_views": [
+        "abutment_side_section",
+        "abutment_front_elevation",
+        "approach_slab_detail"
+      ],
+      "variables": [
+        "stem_t_mm",
+        "stem_h_mm",
+        "seat_w_trans_mm",
+        "cap_h_mm",
+        "dirt_t_mm",
+        "dirt_h_mm",
+        "return_len_mm",
+        "appr_len_mm",
+        "appr_thk_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "stem_t_min_mm": "max(600, stem_h_mm / 10.0)",
+        "filter_media_thk_mm": "600",
+        "weep_hole_spc_mm": "1000",
+        "appr_pcc_mm": "150"
+      },
+      "bars": [
+        {
+          "mark": "A1",
+          "zone": "Z1",
+          "role": "Abutment Stem Back (Earth-Face) Main Vertical Tension Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "stem_h_mm + cap_h_mm + 900",
+          "placement": "Backfill face anchored into foundation with Ld"
+        },
+        {
+          "mark": "A2",
+          "zone": "Z3",
+          "role": "Abutment Stem Front-Face Vertical & Horizontal Distribution Bars",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "stem_h_mm + cap_h_mm + 600",
+          "placement": "Front exposed face + both-face horizontal binders"
+        },
+        {
+          "mark": "A4",
+          "zone": "Z4",
+          "role": "Dirt Wall Backfill-Face Vertical & Horizontal Bars",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "dirt_h_mm + 650",
+          "placement": "Anchored into abutment cap below dirt wall"
+        },
+        {
+          "mark": "A5",
+          "zone": "Z2",
+          "role": "Stem Base Horizontal Shear Links & Cap Stirrups",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "2*(stem_t_mm - 2*cover_mm + 400) + 2*max(10*dia, 75)",
+          "placement": "Staggered cross-ties across stem thickness"
+        }
+      ],
+      "dimension_rules": [
+        "stem_t_mm, stem_h_mm, cap_h_mm, dirt_t_mm, dirt_h_mm, return_len_mm, 600mm filter media, Ø100 weep holes @1000, 3500x300 approach slab + 150 PCC"
+      ],
+      "pixel_verified_1272img_spec": {
+        "stem_thk_mm": 1200,
+        "cap_w_mm": 1650,
+        "cap_h_mm": 600,
+        "dirt_wall_thk_mm": 300,
+        "corbel_mm": [
+          200,
+          300
+        ],
+        "return_wall_thk_mm": 500,
+        "corner_chamfer_mm": [
+          300,
+          300
+        ],
+        "pedestal_mm": [
+          700,
+          700
+        ],
+        "bars": {
+          "1_1a": "25mm earth-face vert (300 outward L-hook in cap)",
+          "2_2a": "16mm outer-face vert",
+          "3_4": "16mm @ 120 c/c horiz.",
+          "5": "10mm staggered cross-links @ 268/290 H x 600 V (LVL G/H)",
+          "6": "20mm end-face vert (10 nos.)",
+          "7_9": "16mm / 12mm @ 150 dirt wall vert",
+          "8_10": "10mm @ 150 dirt wall horiz. (1500mm anchorage into return wall)",
+          "13_14_15_16": "Cap: 12-12mm top, 13-12mm bot, 2-12mm taper, 12mm@150 6-leg tapered stirrups",
+          "17_18_19": "Corbel Detail Y: 12mm@100 triangular loops, 2-12mm, 10mm@300",
+          "20_21_21a_22": "Pedestal: 12mm@75 inv-U, 8mm@75 mesh (C-100), 10mm@125 ties, 4-20mm",
+          "24_25_26_27": "Return wall: 12mm@100 vert, 16mm@150 horiz. (full stem anchor)",
+          "29_30": "12mm@150 45-deg inner corner haunch bars (600mm straight anchor)"
+        }
+      }
+    },
+    "pile_cap_and_piles": {
+      "component_scope": "pile_cap",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "floating_views": [
+        "pile_cap_plan",
+        "pile_cap_and_pile_section",
+        "pile_cross_section"
+      ],
+      "variables": [
+        "Dp_mm",
+        "n_long",
+        "n_trans",
+        "pitch_mm",
+        "ovh_clear_mm",
+        "tc_mm",
+        "pile_len_mm",
+        "scour_unconf_mm",
+        "cover_mm",
+        "embed_mm"
+      ],
+      "variable_relations": {
+        "pitch_mm": "3.0 * Dp_mm  [2.5*Dp in rock]",
+        "ovh_clear_mm": "max(150, ovh_clear_mm)",
+        "cap_L_long_mm": "(n_long - 1) * pitch_mm + Dp_mm + 2 * ovh_clear_mm",
+        "cap_L_trans_mm": "(n_trans - 1) * pitch_mm + Dp_mm + 2 * ovh_clear_mm",
+        "tc_min_mm": "max(1.5 * Dp_mm, 1000)",
+        "cover_mm": "75",
+        "embed_mm": "75"
+      },
+      "bars": [
+        {
+          "mark": "F1",
+          "zone": "Z1",
+          "role": "Pile Cap Bottom Longitudinal Main U-Mat",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "(cap_L_long_mm - 2*cover_mm) + 2*(tc_mm - 2*cover_mm - 60)",
+          "placement": "75mm clear cover above PCC/pile tops"
+        },
+        {
+          "mark": "F2",
+          "zone": "Z1",
+          "role": "Pile Cap Bottom Transverse Main U-Mat",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "(cap_L_trans_mm - 2*cover_mm) + 2*(tc_mm - 2*cover_mm - 80)",
+          "placement": "Directly over F1 bottom mat"
+        },
+        {
+          "mark": "F3",
+          "zone": "Z3",
+          "role": "Pile Cap Top 2-Way Mat (Longitudinal & Transverse)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "(cap_L_long_mm - 2*cover_mm) + 2*450",
+          "placement": "75mm below top of pile cap"
+        },
+        {
+          "mark": "F5",
+          "zone": "Z4",
+          "role": "Pile Cap Side-Face Perimeter Binders & Vertical Chairs (F6)",
+          "shape_code": "00",
+          "hook_deg": 0,
+          "cut_formula": "2*(cap_L_long_mm + cap_L_trans_mm - 4*cover_mm) + 600",
+          "placement": "Around perimeter faces @ <= 250mm"
+        },
+        {
+          "mark": "PP1",
+          "zone": "Z1",
+          "role": "Bored Pile Perimeter Main Vertical Bars (Full Length + Cap Ld)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "pile_len_mm - 75 + max(45*dia, 900)",
+          "placement": "Circular perimeter @ 75mm cover, splayed into pile cap"
+        },
+        {
+          "mark": "PP2",
+          "zone": "Z2",
+          "role": "Bored Pile Transverse Helical / Circular Confining Links",
+          "shape_code": "51",
+          "hook_deg": 135,
+          "cut_formula": "pi*(Dp_mm - 2*75) + 2*max(10*dia, 75) + 45*dia",
+          "placement": "Continuous through 75mm cap embedment, scour zone & fixity depth"
+        }
+      ],
+      "dimension_rules": [
+        "Exact IRC:78 Pile Cap Chain: edge_from_center (Dp/2+150), pitch_mm (3.0D), total cap_L_long_mm x cap_L_trans_mm, tc_mm (>=1.5D), 75mm embedment, 150mm M15 PCC, pile_len_mm & Scour MSL line"
+      ],
+      "pixel_verified_1272img_spec": {
+        "D_pile_mm": 1200,
+        "S_pile_mm": "3.0 * D_pile = 3600",
+        "e_edge_mm": "0.5 * D_pile + 150 = 750",
+        "H_cap_mm": "1.5 * D_pile = 1800",
+        "pcc_mm": 100,
+        "pile_embed_mm": 50,
+        "pile_bar_proj_mm": 1000,
+        "pile_cap_bars_1_to_8": {
+          "1_2": "Bottom mat U-bars (solid in plan)",
+          "3_4": "Top mat inv-U bars (dashed in plan)",
+          "5": "Closed side-face perimeter binders (135-deg hooks, incl. BOTH faces of 50mm exp. gap)",
+          "6": "Pile main vertical bars (1000mm anchorage into cap)",
+          "7": "Pile top (1000+1000) & bottom (1000) confinement rings (300mm lap)",
+          "8": "Pile mid-shaft rings (300mm lap)"
+        }
+      }
+    },
+    "open_raft_well_foundation": {
+      "component_scope": "open_footing",
+      "supported_bridge_types": [
+        "TBEAM",
+        "PSCI",
+        "SLAB",
+        "BOX",
+        "SPLATE",
+        "SBOX",
+        "TRUSS",
+        "ARCH"
+      ],
+      "floating_views": [
+        "footing_plan",
+        "footing_section"
+      ],
+      "variables": [
+        "fnd_kind",
+        "B_ft_mm",
+        "L_ft_mm",
+        "tc_mm",
+        "pcc_mm",
+        "well_d_mm",
+        "well_t_mm",
+        "well_len_mm",
+        "cover_mm"
+      ],
+      "variable_relations": {
+        "pcc_proj_mm": "150",
+        "pcc_mm": "150",
+        "cover_mm": "75"
+      },
+      "bars": [
+        {
+          "mark": "F1",
+          "zone": "Z1",
+          "role": "Footing Bottom Main Flexural Mat (B-Direction)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "(B_ft_mm - 2*cover_mm) + 2*(tc_mm - 2*cover_mm - 60)",
+          "placement": "75mm above 150mm M15 PCC"
+        },
+        {
+          "mark": "F2",
+          "zone": "Z1",
+          "role": "Footing Bottom Distribution Mat (L-Direction)",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "(L_ft_mm - 2*cover_mm) + 2*(tc_mm - 2*cover_mm - 80)",
+          "placement": "Over F1 bottom mat"
+        },
+        {
+          "mark": "F3",
+          "zone": "Z3",
+          "role": "Footing Top Uplift / Shrinkage 2-Way Mat",
+          "shape_code": "37",
+          "hook_deg": 90,
+          "cut_formula": "(B_ft_mm - 2*cover_mm) + 2*350",
+          "placement": "75mm below top face"
+        }
+      ],
+      "dimension_rules": [
+        "B_ft_mm, L_ft_mm, tc_mm, 150mm M15 PCC + 150mm projection, Founding RL, SBC note"
+      ]
+    }
+  }
+}
