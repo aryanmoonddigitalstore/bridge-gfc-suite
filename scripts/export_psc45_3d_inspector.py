@@ -2014,7 +2014,7 @@ def main() -> None:
          [
              {"name": "Sec A-A End-Blk (X=1.2m)", "axis": "X", "pos_m": 1.2, "band_m": 0.12, "full_proj": False},
              {"name": "Sec B-B Taper (X=3.3m)", "axis": "X", "pos_m": 3.3, "band_m": 0.12, "full_proj": False},
-             {"name": "Sec C-C a2 Strip (X=4.8m)", "axis": "X", "pos_m": 4.8, "band_m": 0.12, "full_proj": False},
+             {"name": "Sec C-C a2 Strip (X=5.05m)", "axis": "X", "pos_m": 5.05, "band_m": 0.12, "full_proj": False},
              {"name": "Sec D-D Mid-Span (X=22.25m)", "axis": "X", "pos_m": 22.25, "band_m": 0.15, "full_proj": False},
              {"name": "Elevation (XZ)", "axis": "Y", "pos_m": 0.0, "band_m": 0.6, "full_proj": True},
              {"name": "Web Plan (XY @Z=1.4m)", "axis": "Z", "pos_m": 1.4, "band_m": 0.18, "full_proj": False},

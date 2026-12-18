@@ -380,11 +380,11 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
     for yv in (-360.0, -240.0, -70.0, +70.0, +240.0, +360.0):
         bars.append(RebarBar3D("g1", "PSC_GIRDER", "6-T16 Bottom Soffit Main", 16, [(60.0, yv, z_g1), (L_GIRDER - 60.0, yv, z_g1)], (1, 0, 0), (0, 1, 0), "00", spacing_note="6-T16 Bot Soffit"))
 
-    # 10. `h1` (2×12-T12 End-Block Outer Face Longitudinal Bars — 0..4900mm each end!)
+    # 10. `h1` (2×12-T12 End-Block Outer Face Longitudinal Bars — 0..4900mm each end, strictly above `k1a`!)
     hw_end_st = 0.5 * B_END - cov - 6.0
     y_h1 = hw_end_st - 18.0
     for k in range(12):
-        zv = 520.0 + k * ((D_GIRDER - 340.0 - 520.0) / 11.0)
+        zv = 770.0 + k * ((D_GIRDER - 340.0 - 770.0) / 11.0)
         for sgn in (-1.0, +1.0):
             # Left end-block + flare + 600mm anchorage into web
             pts_l = [(60.0, sgn * y_h1, zv), (L_END, sgn * y_h1, zv), (L_END + L_FLARE, sgn * (hw_mid_st - 18.0), zv), (L_END + L_FLARE + 600.0, sgn * (hw_mid_st - 18.0), zv)]
@@ -392,21 +392,54 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
             bars.append(RebarBar3D("h1", "PSC_GIRDER", "2x12-T12 End Outer Face", 12, pts_l, (1, 0, 0), (0, 0, 1), "00", spacing_note="2x12-T12 Outer Face"))
             bars.append(RebarBar3D("h1", "PSC_GIRDER", "2x12-T12 End Outer Face", 12, pts_r, (1, 0, 0), (0, 0, 1), "00", spacing_note="2x12-T12 Outer Face"))
 
-    # 11. `i1` (2×12-T10 Web Inner/Both-Face Longitudinal Bars — full length inside web!)
+    # 11. `i1` (2×12-T10 Web Inner/Both-Face Longitudinal Bars — full length inside web, strictly above `k1`!)
     y_i1 = hw_mid_st - 18.0
     for k in range(12):
-        zv = 540.0 + k * ((D_GIRDER - 360.0 - 540.0) / 11.0)
+        zv = 770.0 + k * ((D_GIRDER - 360.0 - 770.0) / 11.0)
         for sgn in (-1.0, +1.0):
             bars.append(RebarBar3D("i1", "PSC_GIRDER", "2x12-T10 Web Both Faces", 10, [(80.0, sgn * y_i1, zv), (L_GIRDER - 80.0, sgn * y_i1, zv)], (1, 0, 0), (0, 0, 1), "00", spacing_note="2x12-T10 Web Faces"))
 
-    # 12. `k1` (2×6-T10 Mid Bulb Side Bars) & `k1a` (2×6-T10 End-Block Bottom Side Bars)
+    # 12. `k1` (2×6-T10 Mid-Span Web-Base + Bottom-Bulb Splay Bars: X = 3,700..40,800)
+    #     & `k1a` (2×6-T10 End-Block + Taper Outer-Face Bars: X = 60..4,900 each end, lapping `600+600` across X=4,300!)
+    #     Exact coordinates verified against `10_RF_L-GIRDER` Half Plan + Sections A-A, B-B, C-C, D-D:
+    #       - `k1`: 4 bars stacked vertically along lower web face (`y = ±(hw_mid_st-14)`, z = 690, 610, 530, 450)
+    #               + 2 bars along sloped bottom-bulb splay (`(±195, 382)` and `(±310, 308)`), ZERO floating bars!
+    #       - `k1a`: 6 bars stacked vertically along End-Block outer `a3` face (`y = ±(hw_end_st-14)`, z = 690..310),
+    #                tapering smoothly inward across `2,300..4,300` to meet `k1` head-on and lapping `600 mm` to `4,900`!
+    k1_yz_pos = [
+        (hw_mid_st - 14.0, 690.0),
+        (hw_mid_st - 14.0, 610.0),
+        (hw_mid_st - 14.0, 530.0),
+        (hw_mid_st - 14.0, 450.0),
+        (195.0, 382.0),
+        (310.0, 308.0),
+    ]
+    y_k1a_end = hw_end_st - 14.0
+    x_taper_end = L_END + L_FLARE          # 4,300 mm
+    x_k1_start = x_taper_end - 600.0       # 3,700 mm (600mm lap into taper — past Sec B-B @ 3,300!)
+    x_k1a_end = x_taper_end + 600.0        # 4,900 mm (600mm lap past taper — before Sec C-C @ 5,050!)
     for sgn in (-1.0, +1.0):
-        for k in range(6):
-            yv = sgn * (hw_blb - 18.0 - (k % 3) * 75.0)
-            zv = 120.0 + (k // 3) * 140.0 + (k % 3) * 35.0
-            bars.append(RebarBar3D("k1", "PSC_GIRDER", "2x6-T10 Mid Bulb Side", 10, [(L_END + L_FLARE - 600.0, yv, zv), (L_GIRDER - L_END - L_FLARE + 600.0, yv, zv)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x6-T10 Mid Bulb"))
-            bars.append(RebarBar3D("k1a", "PSC_GIRDER", "2x6-T10 End Bottom Side", 10, [(60.0, yv, zv + 18.0), (L_END + L_FLARE + 600.0, yv, zv + 18.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x6-T10 End Bot"))
-            bars.append(RebarBar3D("k1a", "PSC_GIRDER", "2x6-T10 End Bottom Side", 10, [(L_GIRDER - L_END - L_FLARE - 600.0, yv, zv + 18.0), (L_GIRDER - 60.0, yv, zv + 18.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x6-T10 End Bot"))
+        for y_mid, zv in k1_yz_pos:
+            # Smoothly interpolate `y` at `x_k1_start = 3,700` (`tf = 600/2000 = 0.30`) so `k1` stays 100% inside concrete & tangent to `k1a`
+            y_at_3700 = y_mid + 0.30 * (y_k1a_end - y_mid)
+            pts_k1 = [
+                (x_k1_start, sgn * y_at_3700, zv),
+                (x_taper_end, sgn * y_mid, zv),
+                (L_GIRDER - x_taper_end, sgn * y_mid, zv),
+                (L_GIRDER - x_k1_start, sgn * y_at_3700, zv),
+            ]
+            bars.append(RebarBar3D("k1", "PSC_GIRDER", "2x6-T10 Mid Web-Base & Bulb-Splay Long (Sec C-C/D-D)", 10, pts_k1, (1, 0, 0), (0, 1, 0), "00", spacing_note="2x6-T10 Mid Bulb k1"))
+
+            # `k1a` Left & Right ends (offset +12mm in Z inside the 600mm lap zone so bars never geometrically collide!)
+            pts_k1a_l = [
+                (60.0, sgn * y_k1a_end, zv),
+                (L_END, sgn * y_k1a_end, zv),
+                (x_taper_end, sgn * (y_mid - 12.0 if y_mid > 120 else y_mid - 10.0), zv),
+                (x_k1a_end, sgn * (y_mid - 12.0 if y_mid > 120 else y_mid - 10.0), zv),
+            ]
+            pts_k1a_r = [(L_GIRDER - x, y, z) for x, y, z in reversed(pts_k1a_l)]
+            bars.append(RebarBar3D("k1a", "PSC_GIRDER", "2x6-T10 End-Block & Taper Outer Face (Sec A-A/B-B)", 10, pts_k1a_l, (1, 0, 0), (0, 1, 0), "00", spacing_note="2x6-T10 End/Taper k1a"))
+            bars.append(RebarBar3D("k1a", "PSC_GIRDER", "2x6-T10 End-Block & Taper Outer Face (Sec A-A/B-B)", 10, pts_k1a_r, (1, 0, 0), (0, 1, 0), "00", spacing_note="2x6-T10 End/Taper k1a"))
 
     # 13. `m1` (Ø8@75×75, 675×675mm Bearing Mesh in 2 Layers directly above Bearing CL = 500 & 44000!)
     for x_brg in (500.0, L_GIRDER - 500.0):
