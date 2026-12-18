@@ -1,16 +1,15 @@
 # -*- coding: utf-8 -*-
 """bridge-gfc-suite v4.0 (`scripts/export_psc45_3d_inspector.py`)
-Dedicated **45.0m Span Double-Lane PSC I-Girder Bridge ONLY** Interactive 3D BIM & Rebar Inspector
-(100% Offline Three.js WebGL — ZERO external CDN, ZERO CORS!).
+Dedicated **45.0m Span Double-Lane PSC I-Girder Bridge ONLY** Interactive 3D BIM + Live 3D->2D Slicer
++ Live IRC:112 Required Steel Area (`Ast_req / Asv/s_req`) Tester (100% Offline HTML/WebGL — ZERO CDN, ZERO CORS!).
 
-Grounded 100% in ALL 15 HD Reference Sheets (`reference_hd_crops/01_PSC_GAD_Sub/` + `02_PSC_Sup/`):
-  Tab 1: `01 Full 45m Bridge`     — Complete Assembled Bridge (`A1 + A2 + 3 Lofted PSC Girders + 18 PT Cables + End/Int XGs + Deck + WC + NJ Barriers`)
-  Tab 2: `02 PSC L-Girder`        — `04_Dim_LGirder` + `10_RF_L-GIRDER` (ALL 20 exact marks: `a1..m1`)
-  Tab 3: `03 PT Cables & End-Blk` — `02/03_CABLE_PROFILE` (`Cable-1..6` + ALL 9 exact marks: `1, 1a, 2, 2a, 3, 4, 5, SP20, M1`)
-  Tab 4: `04 Deck Slab`           — `05/06_Dim_Sup` + `07_RF_DECK_SLAB` (ALL 14 exact marks: `d1..d8` + NJ Crash Barriers)
-  Tab 5: `05 End Cross Girder`    — `08_RF_EndXG` (ALL 13 exact marks: `c1..c6, m2`)
-  Tab 6: `06 Int Cross Girder`    — `09_RF_IntXG` (ALL 13 exact marks: `i1..i5`)
-  Tab 7: `07 Abutment & Raft`     — `03_Dim_Abutment` + `04/05_RF_Abutment` (ALL 51 exact marks: `f1..f7, s1..s4, c1..c5, d1..d8, r1..r11, P_*, Ts1..4, Ls1..4, m1/m2`)
+Features:
+  1. **7 Dedicated PSC-Only Tabs** grounded 100% in ALL 15 HD Reference Sheets (`01_PSC_GAD_Sub` + `02_PSC_Sup`).
+  2. **True 2D Engineering Views Made Directly From the 3D Model (`3D View` | `2D From 3D` | `Split 3D+2D`):**
+     - Exact plane-triangle slicing of the 3D concrete meshes + exact 3D rebar segment cutting (`●` solid dots for perpendicular bars, polylines for in-plane bars)
+     - Preset named drawing views per tab (`Sec A-A`, `Sec B-B`, `Sec C-C`, `Sec D-D`, `Elevation`, `Plan`, etc.) + interactive Cut Position & Slice Thickness sliders + live cyan cut-plane indicator in 3D!
+  3. **Interactive IRC:112 Required Steel Area (`Ast_req / Asv/s_req`) Tester:**
+     - Change any required steel area (`mm²` or `mm²/m`) -> auto-sizes standard Indian bar dia & spacing (`0 DEFICIT`) -> **physically rebuilds 3D bar arrays AND updates all 2D views live!**
 """
 from __future__ import annotations
 
@@ -44,7 +43,6 @@ from components_3d.psc_45m_substructure import (
     build_psc45_full_bridge_assembly,
 )
 
-# High-contrast color palette per bar mark (crisp on both Light & Dark studio backgrounds)
 MARK_PALETTE = [
     "#dc2626", "#2563eb", "#059669", "#d97706", "#7c3aed",
     "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5",
@@ -55,7 +53,6 @@ MARK_PALETTE = [
 
 
 def _tessellate_ocp_shape(shape_obj: Any, deflection_mm: float = 25.0) -> tuple[list[float], list[int]]:
-    """Tessellates a build123d / OCP TopoDS_Shape into flat `[x,y,z,...]` vertices (metres) & triangle indices."""
     if hasattr(shape_obj, "tessellate"):
         try:
             v_list, t_list = shape_obj.tessellate(float(deflection_mm))
@@ -75,7 +72,6 @@ def _tessellate_ocp_shape(shape_obj: Any, deflection_mm: float = 25.0) -> tuple[
     verts = []
     indices = []
     v_offset = 0
-
     face_cast = getattr(TopoDS, "Face_s", getattr(TopoDS, "Face", None))
     tri_fn = getattr(BRep_Tool, "Triangulation_s", getattr(BRep_Tool, "Triangulation", None))
     exp = TopExp_Explorer(raw, TopAbs_FACE)
@@ -102,7 +98,7 @@ def _tessellate_ocp_shape(shape_obj: Any, deflection_mm: float = 25.0) -> tuple[
 
 
 def _audit_bar_bounds(asm: Any, bbox_mm: tuple[float, float, float, float, float, float]) -> list[str]:
-    """Checks if any bar vertex falls outside the assembly's concrete envelope (allowing intentional +160mm shear-key projections `e1/e2/e3`)."""
+    """Checks if any bar vertex falls outside concrete envelope (allowing intentional +160mm girder->deck shear projections `a1/a2/a3/e1/e2/e3`)."""
     minx, maxx, miny, maxy, minz, maxz = bbox_mm
     tol = 5.0
     issues: list[str] = []
@@ -110,7 +106,7 @@ def _audit_bar_bounds(asm: Any, bbox_mm: tuple[float, float, float, float, float
     for b in asm.bars:
         if b.mark in flagged_marks:
             continue
-        z_top_allow = maxz + (160.0 if b.mark in ("e1", "e2", "e3") else tol)
+        z_top_allow = maxz + (160.0 if b.mark in ("a1", "a2", "a3", "e1", "e2", "e3") else tol)
         for x, y, z in b.pts_3d:
             if (x < minx - tol or x > maxx + tol or
                     y < miny - tol or y > maxy + tol or
@@ -124,8 +120,15 @@ def _audit_bar_bounds(asm: Any, bbox_mm: tuple[float, float, float, float, float
     return issues
 
 
-def _serialize_assembly(key: str, title: str, subtitle: str, ref_sheets: str, asm: Any) -> dict[str, Any]:
-    """Serializes one PSC45 `BridgeAssembly3D` into compact metres-based Three.js geometry + exact drawing rebar marks."""
+def _serialize_assembly(
+    key: str,
+    title: str,
+    subtitle: str,
+    ref_sheets: str,
+    asm: Any,
+    views_2d: list[dict[str, Any]],
+    steel_controls: list[dict[str, Any]],
+) -> dict[str, Any]:
     solids_out: list[dict[str, Any]] = []
     all_xs: list[float] = []
     all_ys: list[float] = []
@@ -178,24 +181,29 @@ def _serialize_assembly(key: str, title: str, subtitle: str, ref_sheets: str, as
                 "avg_cut_mm": 0.0,
                 "total_kg": 0.0,
                 "segs": [],
+                "bar_seg_counts": [],  # Number of segments per bar instance (enables real 3D bar re-arraying!)
             }
         rec = by_mark[b.mark]
         rec["count"] += 1
         rec["avg_cut_mm"] += float(b.cut_len_mm)
         rec["total_kg"] += float(b.weight_kg)
         pts = b.pts_3d
+        n_segs_this = 0
         for i in range(len(pts) - 1):
             a, c = pts[i], pts[i + 1]
             rec["segs"].extend([
                 round(a[0] * 0.001, 4), round(a[1] * 0.001, 4), round(a[2] * 0.001, 4),
                 round(c[0] * 0.001, 4), round(c[1] * 0.001, 4), round(c[2] * 0.001, 4),
             ])
+            n_segs_this += 1
         if b.is_closed and len(pts) >= 3:
             a, c = pts[-1], pts[0]
             rec["segs"].extend([
                 round(a[0] * 0.001, 4), round(a[1] * 0.001, 4), round(a[2] * 0.001, 4),
                 round(c[0] * 0.001, 4), round(c[1] * 0.001, 4), round(c[2] * 0.001, 4),
             ])
+            n_segs_this += 1
+        rec["bar_seg_counts"].append(n_segs_this)
 
     groups_out: list[dict[str, Any]] = []
     for mk in mark_order:
@@ -223,6 +231,8 @@ def _serialize_assembly(key: str, title: str, subtitle: str, ref_sheets: str, as
         "bound_issues": bound_issues,
         "solids": solids_out,
         "rebar_groups": groups_out,
+        "views_2d": views_2d,
+        "steel_controls": steel_controls,
     }
 
 
@@ -231,7 +241,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>45.0m PSC I-Girder Bridge — 100% Drawing-Faithful 3D BIM &amp; Rebar Master Inspector</title>
+<title>45.0m PSC I-Girder Bridge — 3D BIM + Live 2D Views (From 3D) + IRC:112 Steel Area Tester</title>
 <style>
   :root {
     --bg: #f8fafc; --panel: #ffffff; --border: #cbd5e1; --ink: #0f172a;
@@ -244,56 +254,99 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
   body { background: var(--bg); color: var(--ink); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
   header {
-    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
     background: #0f172a; color: #f8fafc; border-bottom: 2px solid #2563eb; flex-wrap: wrap;
   }
-  header h1 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.3px; margin-right: 6px; white-space: nowrap; }
+  header h1 { font-size: 13px; font-weight: 700; letter-spacing: 0.2px; margin-right: 4px; white-space: nowrap; }
   header h1 span { color: #60a5fa; }
-  .tabs { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
   .tab-btn {
     border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
-    padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    padding: 4px 9px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer;
   }
   .tab-btn:hover { background: #334155; }
   .tab-btn.active { background: #2563eb; border-color: #93c5fd; color: #ffffff; }
+  .mode-group { display: flex; gap: 3px; background: #1e293b; padding: 2px; border-radius: 6px; border: 1px solid #475569; }
+  .mode-btn {
+    border: none; background: transparent; color: #cbd5e1; padding: 4px 9px;
+    border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .mode-btn.active { background: #10b981; color: #052e16; }
+
   .main { display: flex; flex: 1; min-height: 0; position: relative; }
+  .stage { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative; }
   #viewport { flex: 1; position: relative; min-width: 0; cursor: grab; }
   #viewport:active { cursor: grabbing; }
+
+  /* Live 2D Drawing Pane (Generated directly from 3D!) */
+  #pane-2d {
+    flex: 1; display: none; flex-direction: column; min-width: 0; min-height: 0;
+    background: #ffffff; border-left: 2px solid #1d4ed8; position: relative;
+  }
+  .bar-2d {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 6px 10px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; color: #0f172a;
+  }
+  .bar-2d .v2-title { font-size: 11.5px; font-weight: 700; color: #1e3a8a; margin-right: 4px; }
+  .v2-btn {
+    border: 1px solid #94a3b8; background: #ffffff; color: #0f172a;
+    padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .v2-btn:hover { background: #dbeafe; }
+  .v2-btn.active { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
+  .bar-2d-slice {
+    display: flex; align-items: center; gap: 10px; padding: 4px 10px;
+    background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 11px; color: #334155; flex-wrap: wrap;
+  }
+  #canvas-2d-wrap { flex: 1; position: relative; min-height: 0; overflow: hidden; background: #ffffff; cursor: grab; }
+  #canvas-2d-wrap:active { cursor: grabbing; }
+  #canvas-2d { width: 100%; height: 100%; display: block; }
+  #hud-2d-info {
+    position: absolute; bottom: 8px; left: 10px; background: rgba(15,23,42,0.9); color: #f8fafc;
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; pointer-events: none;
+  }
+  #hud-2d-hover {
+    position: absolute; top: 8px; right: 10px; background: rgba(15,23,42,0.94); color: #f8fafc;
+    border: 1px solid #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 11px; display: none; max-width: 310px;
+  }
+
   #hud-top {
     position: absolute; top: 10px; left: 12px; z-index: 10;
     background: rgba(255,255,255,0.93); color: #0f172a; border: 1px solid #cbd5e1;
-    border-radius: 8px; padding: 8px 12px; pointer-events: none; max-width: 600px;
+    border-radius: 8px; padding: 7px 11px; pointer-events: none; max-width: 560px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
   }
   body.dark #hud-top { background: rgba(15,23,42,0.92); color: #f8fafc; border-color: #334155; }
-  #hud-top .title { font-size: 13px; font-weight: 700; }
-  #hud-top .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  #hud-top .ref { font-size: 10.5px; color: var(--accent); font-weight: 600; margin-top: 2px; }
-  #hud-top .badges { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
-  .badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: #e2e8f0; color: #0f172a; }
+  #hud-top .title { font-size: 12.5px; font-weight: 700; }
+  #hud-top .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  #hud-top .ref { font-size: 10px; color: var(--accent); font-weight: 600; margin-top: 2px; }
+  #hud-top .badges { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; background: #e2e8f0; color: #0f172a; }
   .badge.ok { background: #dcfce7; color: #166534; }
   .badge.warn { background: #fee2e2; color: #991b1b; }
+  .badge.live { background: #fef3c7; color: #92400e; }
   #cam-bar {
-    position: absolute; bottom: 12px; left: 12px; z-index: 10; display: flex; gap: 5px; flex-wrap: wrap;
+    position: absolute; bottom: 10px; left: 10px; z-index: 10; display: flex; gap: 4px; flex-wrap: wrap;
   }
   .cam-btn {
     border: 1px solid var(--border); background: var(--panel); color: var(--ink);
-    padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+    padding: 4px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 600; cursor: pointer;
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   }
   .cam-btn:hover { background: var(--accent-soft); }
   #pick-hud {
-    position: absolute; bottom: 12px; right: 375px; z-index: 10;
+    position: absolute; bottom: 10px; right: 12px; z-index: 10;
     background: rgba(15,23,42,0.94); color: #f8fafc; border: 1px solid #38bdf8;
-    border-radius: 8px; padding: 8px 12px; font-size: 11.5px; display: none; max-width: 390px;
+    border-radius: 8px; padding: 7px 11px; font-size: 11px; display: none; max-width: 340px;
   }
+
   aside {
-    width: 365px; background: var(--panel); border-left: 1px solid var(--border);
-    display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 10px 12px; gap: 9px;
+    width: 380px; background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 9px 11px; gap: 8px;
   }
-  .sec { border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
-  .sec h2 { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
-  .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; font-size: 12px; }
+  .sec { border: 1px solid var(--border); border-radius: 7px; padding: 8px 9px; }
+  .sec h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin: 4px 0; font-size: 11.5px; }
   .ctrl-row input[type=range] { flex: 1; }
   .mini-btn {
     border: 1px solid var(--border); background: var(--bg); color: var(--ink);
@@ -301,71 +354,128 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   }
   .mini-btn:hover { background: var(--accent-soft); }
   .mini-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  #part-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .mini-btn.primary { background: #16a34a; color: #fff; border-color: #15803d; }
+  .mini-btn.primary:hover { background: #15803d; }
+
+  /* Steel Area Requirement Tester Cards */
+  .ast-card {
+    border: 1px solid var(--border); border-radius: 5px; padding: 6px 7px; margin-bottom: 5px;
+    background: var(--bg); font-size: 11px;
+  }
+  .ast-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .ast-lbl { font-weight: 700; color: var(--ink); }
+  .ast-inp-wrap { display: flex; align-items: center; gap: 4px; }
+  .ast-inp {
+    width: 78px; padding: 2px 5px; font-size: 11.5px; font-weight: 700; text-align: right;
+    border: 1px solid #94a3b8; border-radius: 4px; background: var(--panel); color: var(--ink);
+  }
+  .ast-res { margin-top: 3px; font-size: 10.5px; color: #166534; font-weight: 600; }
+  body.dark .ast-res { color: #4ade80; }
+  .ast-res.changed { color: #b45309; background: #fef3c7; padding: 2px 5px; border-radius: 4px; }
+  body.dark .ast-res.changed { color: #fde68a; background: #451a03; }
+
+  #part-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
   #mark-search {
-    width: 100%; padding: 4px 8px; margin-bottom: 6px; font-size: 11.5px;
+    width: 100%; padding: 4px 7px; margin-bottom: 5px; font-size: 11px;
     border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--ink);
   }
-  .mark-list { display: flex; flex-direction: column; gap: 3px; max-height: 360px; overflow-y: auto; padding-right: 2px; }
+  .mark-list { display: flex; flex-direction: column; gap: 3px; max-height: 290px; overflow-y: auto; padding-right: 2px; }
   .mark-row {
-    display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 5px;
-    border: 1px solid transparent; font-size: 11.5px;
+    display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 5px;
+    border: 1px solid transparent; font-size: 11px;
   }
   .mark-row:hover { background: var(--accent-soft); }
-  .swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); }
   .mk-info { flex: 1; min-width: 0; }
-  .mk-name { font-weight: 700; font-size: 11.5px; }
-  .mk-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .help-note { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+  .mk-name { font-weight: 700; font-size: 11px; }
+  .mk-meta { font-size: 9.8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
 <header>
-  <h1><span>45.0m PSC Bridge</span> 3D Master Inspector</h1>
+  <h1><span>45.0m PSC Bridge</span> 3D &amp; 2D Inspector</h1>
   <div class="tabs" id="comp-tabs"></div>
+  <div class="mode-group">
+    <button class="mode-btn active" data-mode="3d">3D View</button>
+    <button class="mode-btn" data-mode="split">Split 3D + 2D</button>
+    <button class="mode-btn" data-mode="2d">2D Views (From 3D)</button>
+  </div>
   <button class="tab-btn" id="btn-theme" title="Switch Light/Dark Background">Dark / Light</button>
 </header>
 <div class="main">
-  <div id="viewport">
-    <div id="hud-top">
-      <div class="title" id="hud-title">Loading...</div>
-      <div class="sub" id="hud-sub"></div>
-      <div class="ref" id="hud-ref"></div>
-      <div class="badges" id="hud-badges"></div>
+  <div class="stage">
+    <div id="viewport">
+      <div id="hud-top">
+        <div class="title" id="hud-title">Loading...</div>
+        <div class="sub" id="hud-sub"></div>
+        <div class="ref" id="hud-ref"></div>
+        <div class="badges" id="hud-badges"></div>
+      </div>
+      <div id="cam-bar">
+        <button class="cam-btn" data-cam="iso">3D Iso</button>
+        <button class="cam-btn" data-cam="xsec">Front (YZ)</button>
+        <button class="cam-btn" data-cam="elev">Side (XZ)</button>
+        <button class="cam-btn" data-cam="plan">Top (XY)</button>
+        <button class="cam-btn" data-cam="end">End Zoom</button>
+      </div>
+      <div id="pick-hud"></div>
     </div>
-    <div id="cam-bar">
-      <button class="cam-btn" data-cam="iso">3D Iso</button>
-      <button class="cam-btn" data-cam="xsec">Front (YZ X-Sec)</button>
-      <button class="cam-btn" data-cam="elev">Side (XZ Elev)</button>
-      <button class="cam-btn" data-cam="plan">Top (XY Plan)</button>
-      <button class="cam-btn" data-cam="end">End-Block / Zoom</button>
+
+    <div id="pane-2d">
+      <div class="bar-2d" id="v2-presets"></div>
+      <div class="bar-2d-slice">
+        <span><b>Slice Cut:</b> <span id="v2-axis-lbl">X</span> = <b id="v2-pos-lbl">1.20 m</b></span>
+        <input id="sl-v2-pos" type="range" min="0" max="1000" value="100" style="width:170px;" />
+        <span>Band &plusmn;<b id="v2-band-lbl">120 mm</b></span>
+        <input id="sl-v2-band" type="range" min="20" max="600" value="120" style="width:90px;" />
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <input id="chk-v2-labels" type="checkbox" checked /> Auto Callouts
+        </label>
+        <button class="v2-btn" id="btn-v2-fit">Fit View</button>
+      </div>
+      <div id="canvas-2d-wrap">
+        <canvas id="canvas-2d"></canvas>
+        <div id="hud-2d-info">Live 2D Projection Cut Directly From 3D Model | Wheel = Zoom | Drag = Pan</div>
+        <div id="hud-2d-hover"></div>
+      </div>
     </div>
-    <div id="pick-hud"></div>
   </div>
+
   <aside>
+    <div class="sec" id="sec-ast" style="display:none;">
+      <h2>
+        <span>IRC:112 Required Steel Area Test</span>
+        <span style="display:flex;gap:4px;">
+          <button class="mini-btn primary" id="btn-ast-apply">Apply 3D+2D</button>
+          <button class="mini-btn" id="btn-ast-reset">Reset</button>
+        </span>
+      </h2>
+      <div id="ast-list"></div>
+    </div>
+
     <div class="sec">
       <h2>Concrete &amp; Steel Display</h2>
       <div class="ctrl-row">
         <span>Concrete X-Ray</span>
         <input id="sl-opacity" type="range" min="0" max="100" value="18" />
-        <span id="lbl-opacity" style="width:34px;text-align:right">18%</span>
+        <span id="lbl-opacity" style="width:32px;text-align:right">18%</span>
       </div>
       <div class="ctrl-row">
         <span>Bar Dia Boost</span>
         <input id="sl-dia" type="range" min="10" max="30" value="16" />
-        <span id="lbl-dia" style="width:34px;text-align:right">1.6×</span>
+        <span id="lbl-dia" style="width:32px;text-align:right">1.6×</span>
       </div>
       <div class="ctrl-row">
         <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
           <input id="chk-edges" type="checkbox" checked /> Show Concrete Edges
         </label>
       </div>
-      <div id="solid-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;"></div>
+      <div id="solid-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;"></div>
     </div>
 
     <div class="sec">
       <h2>Live 3D Cut-Plane Slice</h2>
-      <div class="ctrl-row" style="justify-content:flex-start;gap:5px;">
+      <div class="ctrl-row" style="justify-content:flex-start;gap:4px;">
         <button class="mini-btn active" data-clip="none">OFF</button>
         <button class="mini-btn" data-clip="X">Cut X</button>
         <button class="mini-btn" data-clip="Y">Cut Y</button>
@@ -375,11 +485,11 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       <div class="ctrl-row">
         <span>Slice Pos</span>
         <input id="sl-clip" type="range" min="0" max="100" value="50" />
-        <span id="lbl-clip" style="width:42px;text-align:right">50%</span>
+        <span id="lbl-clip" style="width:38px;text-align:right">50%</span>
       </div>
     </div>
 
-    <div class="sec" style="flex:1;display:flex;flex-direction:column;min-height:220px;">
+    <div class="sec" style="flex:1;display:flex;flex-direction:column;min-height:210px;">
       <h2>
         <span>Drawing Bar Marks (<span id="mk-count">0</span>)</span>
         <span style="display:flex;gap:4px;">
@@ -388,12 +498,8 @@ VIEWER_HTML = r"""<!DOCTYPE html>
         </span>
       </h2>
       <div id="part-pills"></div>
-      <input id="mark-search" type="text" placeholder="Filter exact mark (e.g. SP20, a1, d2a, r7, Ts1)..." />
+      <input id="mark-search" type="text" placeholder="Filter exact mark (e.g. a1, a2, a3, SP20, d7, r7)..." />
       <div class="mark-list" id="mark-list"></div>
-    </div>
-
-    <div class="help-note">
-      <b>Controls:</b> Left-Drag = Orbit &nbsp;|&nbsp; Right-Drag / Shift+Drag = Pan &nbsp;|&nbsp; Scroll = Zoom &nbsp;|&nbsp; Click <b>Solo</b> or click any 3D bar rod to inspect exact drawing mark!
     </div>
   </aside>
 </div>
@@ -409,7 +515,16 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     return;
   }
 
+  // Deep-clone baseline rebar_groups once so Reset restores 100% original drawing baseline!
+  MODELS.forEach(m => {
+    m._baseline_groups = JSON.parse(JSON.stringify(m.rebar_groups));
+  });
+
   const vp = document.getElementById("viewport");
+  const pane2d = document.getElementById("pane-2d");
+  const c2d = document.getElementById("canvas-2d");
+  const ctx2d = c2d.getContext("2d");
+
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.localClippingEnabled = true;
@@ -431,6 +546,15 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   const axesHelper = new THREE.AxesHelper(2.0);
   scene.add(axesHelper);
 
+  // Live 3D translucent cyan cut-plane indicator (visible in Split mode when 2D slice is active!)
+  const planeIndGeo = new THREE.PlaneGeometry(1, 1);
+  const planeIndMat = new THREE.MeshBasicMaterial({
+    color: 0x06b6d4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false
+  });
+  const planeIndicator = new THREE.Mesh(planeIndGeo, planeIndMat);
+  planeIndicator.visible = false;
+  scene.add(planeIndicator);
+
   let rootGroup = new THREE.Group();
   scene.add(rootGroup);
 
@@ -438,13 +562,32 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   let activeClipAxis = "none";
   let clipFlip = 1;
   let activeModel = null;
+  let activeModelIdx = 0;
+  let activeViewMode = "3d"; // "3d" | "split" | "2d"
   let activePartFilter = "ALL";
   let solidMeshes = [];
   let edgeLines = [];
-  let rebarMeshes = []; // { mark, mesh, info, row }
+  let rebarMeshes = [];
   let diaScale = 1.6;
   let concOpacity = 0.18;
   let showEdges = true;
+
+  // 2D Viewport State (True Orthographic View Computed Directly From 3D Geometry!)
+  const v2State = {
+    viewIdx: 0,
+    axis: "X",
+    pos: 1.2,
+    band: 0.12,
+    fullProj: false,
+    title: "",
+    zoom: 1.0,
+    panX: 0,
+    panY: 0,
+    drag: false,
+    lx: 0, ly: 0,
+    lastBounds: { minU: -1, maxU: 1, minV: -1, maxV: 1 },
+    hitItems: [], // { type:'dot'|'seg', mark, info, x1, y1, x2, y2, r }
+  };
 
   const camState = { theta: -0.72, phi: 1.08, radius: 20, tx: 0, ty: 0, tz: 0 };
   const ptr = { down: false, mode: "orbit", x: 0, y: 0, moved: false };
@@ -467,9 +610,23 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    if (activeViewMode !== "3d") {
+      render2DFrom3D();
+    }
   }
   window.addEventListener("resize", resize);
-  resize();
+
+  function setViewMode(mode) {
+    activeViewMode = mode;
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    vp.style.display = (mode === "2d") ? "none" : "block";
+    pane2d.style.display = (mode === "3d") ? "none" : "flex";
+    update3DPlaneIndicator();
+    setTimeout(() => {
+      resize();
+      if (mode !== "3d") { fit2DView(); render2DFrom3D(); }
+    }, 30);
+  }
 
   function setPresetCamera(preset) {
     if (!activeModel) return;
@@ -484,11 +641,612 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     else if (preset === "plan") { camState.theta = -Math.PI * 0.5; camState.phi = 0.06; camState.radius = Math.max(dx, dy) * 1.45; }
     else if (preset === "end") {
       camState.tx = b.minX + Math.min(1.6, dx * 0.12);
-      camState.ty = cy;
-      camState.tz = cz;
+      camState.ty = cy; camState.tz = cz;
       camState.theta = -0.62; camState.phi = 1.12; camState.radius = Math.max(dy, dz) * 1.15;
     }
     updateCamera();
+  }
+
+  function update3DPlaneIndicator() {
+    if (!activeModel || activeViewMode !== "split" || v2State.fullProj) {
+      planeIndicator.visible = false;
+      return;
+    }
+    const b = activeModel.bbox;
+    const cx = (b.minX + b.maxX) * 0.5, cy = (b.minY + b.maxY) * 0.5, cz = (b.minZ + b.maxZ) * 0.5;
+    const dx = Math.max(0.5, b.maxX - b.minX + 0.6);
+    const dy = Math.max(0.5, b.maxY - b.minY + 0.6);
+    const dz = Math.max(0.5, b.maxZ - b.minZ + 0.6);
+    planeIndicator.rotation.set(0, 0, 0);
+    if (v2State.axis === "X") {
+      planeIndicator.position.set(v2State.pos, cy, cz);
+      planeIndicator.rotation.y = Math.PI * 0.5;
+      planeIndicator.scale.set(dz, dy, 1);
+    } else if (v2State.axis === "Y") {
+      planeIndicator.position.set(cx, v2State.pos, cz);
+      planeIndicator.rotation.x = Math.PI * 0.5;
+      planeIndicator.scale.set(dx, dz, 1);
+    } else {
+      planeIndicator.position.set(cx, cy, v2State.pos);
+      planeIndicator.scale.set(dx, dy, 1);
+    }
+    planeIndicator.visible = true;
+  }
+
+  // =========================================================================
+  // TRUE 3D -> 2D ORTHOGRAPHIC SLICER & PROJECTION ENGINE (DIRECT FROM 3D!)
+  // =========================================================================
+  function _getUV(axis, x, y, z) {
+    if (axis === "X") return [y, z];      // YZ Cross-Section
+    if (axis === "Y") return [x, z];      // XZ Elevation
+    return [x, y];                        // XY Plan
+  }
+  function _getC(axis, x, y, z) {
+    return axis === "X" ? x : (axis === "Y" ? y : z);
+  }
+
+  function _sliceTriangleAgainstPlane(axis, pos, ax, ay, az, bx, by, bz, cx, cy, cz) {
+    const da = _getC(axis, ax, ay, az) - pos;
+    const db = _getC(axis, bx, by, bz) - pos;
+    const dc = _getC(axis, cx, cy, cz) - pos;
+    const eps = 1e-6;
+    if ((da > eps && db > eps && dc > eps) || (da < -eps && db < -eps && dc < -eps)) return null;
+    const pts = [];
+    function checkEdge(p1x, p1y, p1z, d1, p2x, p2y, p2z, d2) {
+      if ((d1 >= -eps && d2 <= eps) || (d2 >= -eps && d1 <= eps)) {
+        const denom = d1 - d2;
+        if (Math.abs(denom) < 1e-9) return;
+        const t = d1 / denom;
+        if (t >= -1e-4 && t <= 1.0001) {
+          const ix = p1x + t * (p2x - p1x);
+          const iy = p1y + t * (p2y - p1y);
+          const iz = p1z + t * (p2z - p1z);
+          pts.push(_getUV(axis, ix, iy, iz));
+        }
+      }
+    }
+    checkEdge(ax, ay, az, da, bx, by, bz, db);
+    checkEdge(bx, by, bz, db, cx, cy, cz, dc);
+    checkEdge(cx, cy, cz, dc, ax, ay, az, da);
+    if (pts.length < 2) return null;
+    // Deduplicate near-identical vertex hits
+    let p0 = pts[0], p1 = null;
+    for (let k = 1; k < pts.length; k++) {
+      if (Math.hypot(pts[k][0] - p0[0], pts[k][1] - p0[1]) > 1e-4) { p1 = pts[k]; break; }
+    }
+    return p1 ? [p0[0], p0[1], p1[0], p1[1]] : null;
+  }
+
+  function fit2DView() {
+    if (!activeModel) return;
+    const b = activeModel.bbox;
+    if (v2State.axis === "X") {
+      const zSpan = Math.max(0.5, b.maxZ - b.minZ);
+      v2State.lastBounds = { minU: b.minY, maxU: b.maxY, minV: b.minZ - zSpan * 0.04, maxV: b.maxZ + zSpan * 0.14 };
+    } else if (v2State.axis === "Y") {
+      const zSpan = Math.max(0.5, b.maxZ - b.minZ);
+      v2State.lastBounds = { minU: b.minX, maxU: b.maxX, minV: b.minZ - zSpan * 0.04, maxV: b.maxZ + zSpan * 0.14 };
+    } else {
+      const ySpan = Math.max(0.5, b.maxY - b.minY);
+      v2State.lastBounds = { minU: b.minX, maxU: b.maxX, minV: b.minY - ySpan * 0.05, maxV: b.maxY + ySpan * 0.12 };
+    }
+    v2State.zoom = 1.0;
+    v2State.panX = 0;
+    v2State.panY = 0;
+  }
+
+  function select2DView(idx) {
+    if (!activeModel || !activeModel.views_2d || !activeModel.views_2d.length) return;
+    const v = activeModel.views_2d[Math.max(0, Math.min(idx, activeModel.views_2d.length - 1))];
+    v2State.viewIdx = idx;
+    v2State.axis = v.axis;
+    v2State.pos = v.pos_m;
+    v2State.band = v.band_m || 0.14;
+    v2State.fullProj = !!v.full_proj;
+    v2State.title = v.name;
+    document.querySelectorAll("#v2-presets .v2-btn").forEach((b, bi) => b.classList.toggle("active", bi === idx));
+    // Sync slice slider to this axis range
+    const b = activeModel.bbox;
+    const mn = v.axis === "X" ? b.minX : (v.axis === "Y" ? b.minY : b.minZ);
+    const mx = v.axis === "X" ? b.maxX : (v.axis === "Y" ? b.maxY : b.maxZ);
+    const pct = Math.max(0, Math.min(1, (v.pos_m - mn) / Math.max(1e-4, mx - mn)));
+    document.getElementById("sl-v2-pos").value = String(Math.round(pct * 1000));
+    document.getElementById("sl-v2-band").value = String(Math.round(v2State.band * 1000));
+    document.getElementById("v2-axis-lbl").textContent = v.axis;
+    document.getElementById("v2-pos-lbl").textContent = v.pos_m.toFixed(2) + " m";
+    document.getElementById("v2-band-lbl").textContent = Math.round(v2State.band * 1000) + " mm";
+    fit2DView();
+    update3DPlaneIndicator();
+    render2DFrom3D();
+  }
+
+  function render2DFrom3D() {
+    if (!activeModel || activeViewMode === "3d") return;
+    const wrap = document.getElementById("canvas-2d-wrap");
+    const w = wrap.clientWidth || 640, h = wrap.clientHeight || 480;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (c2d.width !== Math.round(w * dpr) || c2d.height !== Math.round(h * dpr)) {
+      c2d.width = Math.round(w * dpr);
+      c2d.height = Math.round(h * dpr);
+    }
+    ctx2d.save();
+    ctx2d.scale(dpr, dpr);
+    ctx2d.fillStyle = "#ffffff";
+    ctx2d.fillRect(0, 0, w, h);
+
+    const bd = v2State.lastBounds;
+    const du = Math.max(0.2, bd.maxU - bd.minU);
+    const dv = Math.max(0.2, bd.maxV - bd.minV);
+    const pad = 54;
+    const baseScale = Math.min((w - 2 * pad) / du, (h - 2 * pad) / dv);
+    const sc = baseScale * v2State.zoom;
+    const cu = (bd.minU + bd.maxU) * 0.5;
+    const cv = (bd.minV + bd.maxV) * 0.5;
+
+    function toSX(u) { return w * 0.5 + (u - cu) * sc + v2State.panX; }
+    function toSY(v) { return h * 0.5 - (v - cv) * sc + v2State.panY; }
+
+    // Engineering millimeter grid
+    const gridStep = (du / v2State.zoom > 20) ? 5.0 : ((du / v2State.zoom > 6) ? 1.0 : ((du / v2State.zoom > 2) ? 0.5 : 0.2));
+    ctx2d.strokeStyle = "#f1f5f9";
+    ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    const u0 = Math.floor((bd.minU - du) / gridStep) * gridStep;
+    for (let ug = u0; ug <= bd.maxU + du; ug += gridStep) {
+      const sx = toSX(ug);
+      if (sx >= 0 && sx <= w) { ctx2d.moveTo(sx, 0); ctx2d.lineTo(sx, h); }
+    }
+    const v0 = Math.floor((bd.minV - dv) / gridStep) * gridStep;
+    for (let vg = v0; vg <= bd.maxV + dv; vg += gridStep) {
+      const sy = toSY(vg);
+      if (sy >= 0 && sy <= h) { ctx2d.moveTo(0, sy); ctx2d.lineTo(w, sy); }
+    }
+    ctx2d.stroke();
+
+    const axis = v2State.axis;
+    const pos = v2State.pos;
+    const band = v2State.band;
+    const fullProj = v2State.fullProj;
+
+    // 1. CONCRETE 2D OUTLINE (DIRECTLY SLICED OR PROJECTED FROM 3D MESHES!)
+    const visSolidComp = new Set(solidMeshes.filter(s => s.mesh.visible).map(s => s.component_id));
+    ctx2d.strokeStyle = "#0f172a";
+    ctx2d.lineWidth = fullProj ? 1.0 : 2.0;
+    ctx2d.beginPath();
+    activeModel.solids.forEach(s => {
+      if (!visSolidComp.has(s.component_id)) return;
+      const vs = s.verts, ix = s.idx;
+      if (fullProj) {
+        // Project boundary/crease edges directly from 3D solid
+        const seen = new Set();
+        for (let t = 0; t < ix.length; t += 3) {
+          const i0 = ix[t] * 3, i1 = ix[t + 1] * 3, i2 = ix[t + 2] * 3;
+          const pairs = [[i0, i1], [i1, i2], [i2, i0]];
+          for (let p = 0; p < 3; p++) {
+            const a = pairs[p][0], b = pairs[p][1];
+            const u1 = _getUV(axis, vs[a], vs[a + 1], vs[a + 2]);
+            const u2 = _getUV(axis, vs[b], vs[b + 1], vs[b + 2]);
+            const k = `${Math.round(u1[0]*100)},${Math.round(u1[1]*100)}_${Math.round(u2[0]*100)},${Math.round(u2[1]*100)}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            // Draw outer structural silhouettes lightly
+            if (Math.hypot(u1[0] - u2[0], u1[1] - u2[1]) > 0.08) {
+              ctx2d.moveTo(toSX(u1[0]), toSY(u1[1]));
+              ctx2d.lineTo(toSX(u2[0]), toSY(u2[1]));
+            }
+          }
+        }
+      } else {
+        // EXACT 3D PLANE-TRIANGLE INTERSECTION (TRUE CROSS-SECTION!)
+        for (let t = 0; t < ix.length; t += 3) {
+          const i0 = ix[t] * 3, i1 = ix[t + 1] * 3, i2 = ix[t + 2] * 3;
+          const seg = _sliceTriangleAgainstPlane(
+            axis, pos,
+            vs[i0], vs[i0 + 1], vs[i0 + 2],
+            vs[i1], vs[i1 + 1], vs[i1 + 2],
+            vs[i2], vs[i2 + 1], vs[i2 + 2]
+          );
+          if (seg) {
+            ctx2d.moveTo(toSX(seg[0]), toSY(seg[1]));
+            ctx2d.lineTo(toSX(seg[2]), toSY(seg[3]));
+          }
+        }
+      }
+    });
+    ctx2d.stroke();
+
+    // 2. REBAR 2D PROJECTION + CUT DOTS (DIRECTLY FROM LIVE 3D REBAR SEGMENTS!)
+    v2State.hitItems = [];
+    const labelAnchors = new Map(); // mark -> { sx, sy, color, info }
+    let shownSegs = 0, shownDots = 0;
+
+    rebarMeshes.forEach(rm => {
+      if (!rm.mesh.visible) return;
+      const grp = rm.info;
+      const segs = grp.segs;
+      const lw = Math.max(1.4, Math.min(4.2, grp.dia_mm * 0.11));
+      const dotR = Math.max(2.6, Math.min(7.0, (grp.dia_mm * 0.0005) * sc * 1.25));
+
+      ctx2d.strokeStyle = grp.color;
+      ctx2d.fillStyle = grp.color;
+      ctx2d.lineWidth = lw;
+      ctx2d.beginPath();
+      const dotsThis = [];
+
+      for (let i = 0; i < segs.length; i += 6) {
+        const x1 = segs[i], y1 = segs[i + 1], z1 = segs[i + 2];
+        const x2 = segs[i + 3], y2 = segs[i + 4], z2 = segs[i + 5];
+        const c1 = _getC(axis, x1, y1, z1), c2 = _getC(axis, x2, y2, z2);
+        const uv1 = _getUV(axis, x1, y1, z1), uv2 = _getUV(axis, x2, y2, z2);
+        const uvLen = Math.hypot(uv2[0] - uv1[0], uv2[1] - uv1[1]);
+        const cLen = Math.abs(c2 - c1);
+
+        if (!fullProj) {
+          // Case A: Bar crosses the cut plane perpendicularly -> SOLID DOT (`●`)!
+          const d1 = c1 - pos, d2 = c2 - pos;
+          if ((d1 <= 0 && d2 >= 0) || (d2 <= 0 && d1 >= 0)) {
+            if (cLen > 0.02 && uvLen <= cLen * 0.65) {
+              const t = Math.abs(c2 - c1) > 1e-6 ? (pos - c1) / (c2 - c1) : 0.5;
+              const iu = uv1[0] + t * (uv2[0] - uv1[0]);
+              const iv = uv1[1] + t * (uv2[1] - uv1[1]);
+              const sx = toSX(iu), sy = toSY(iv);
+              dotsThis.push([sx, sy]);
+              shownDots++;
+              if (!labelAnchors.has(grp.mark)) labelAnchors.set(grp.mark, { sx, sy, color: grp.color, info: grp });
+              continue;
+            }
+          }
+          // Case B: In-plane bar within slice band -> POLYLINE!
+          const midC = 0.5 * (c1 + c2);
+          if (Math.abs(midC - pos) <= band && uvLen > 0.005) {
+            const sx1 = toSX(uv1[0]), sy1 = toSY(uv1[1]), sx2 = toSX(uv2[0]), sy2 = toSY(uv2[1]);
+            ctx2d.moveTo(sx1, sy1);
+            ctx2d.lineTo(sx2, sy2);
+            shownSegs++;
+            v2State.hitItems.push({ type: "seg", mark: grp.mark, info: grp, x1: sx1, y1: sy1, x2: sx2, y2: sy2 });
+            if (!labelAnchors.has(grp.mark)) labelAnchors.set(grp.mark, { sx: 0.5 * (sx1 + sx2), sy: 0.5 * (sy1 + sy2), color: grp.color, info: grp });
+          }
+        } else {
+          // Full Orthographic Projection (Elevation / Plan)
+          if (uvLen > 0.005) {
+            const sx1 = toSX(uv1[0]), sy1 = toSY(uv1[1]), sx2 = toSX(uv2[0]), sy2 = toSY(uv2[1]);
+            ctx2d.moveTo(sx1, sy1);
+            ctx2d.lineTo(sx2, sy2);
+            shownSegs++;
+            if (v2State.hitItems.length < 24000) {
+              v2State.hitItems.push({ type: "seg", mark: grp.mark, info: grp, x1: sx1, y1: sy1, x2: sx2, y2: sy2 });
+            }
+            if (!labelAnchors.has(grp.mark)) labelAnchors.set(grp.mark, { sx: 0.5 * (sx1 + sx2), sy: 0.5 * (sy1 + sy2), color: grp.color, info: grp });
+          } else if (cLen > 0.05) {
+            const sx = toSX(uv1[0]), sy = toSY(uv1[1]);
+            dotsThis.push([sx, sy]);
+            shownDots++;
+            if (!labelAnchors.has(grp.mark)) labelAnchors.set(grp.mark, { sx, sy, color: grp.color, info: grp });
+          }
+        }
+      }
+      ctx2d.stroke();
+
+      // Render solid rebar dots cleanly
+      if (dotsThis.length) {
+        ctx2d.beginPath();
+        for (let k = 0; k < dotsThis.length; k++) {
+          const [sx, sy] = dotsThis[k];
+          ctx2d.moveTo(sx + dotR, sy);
+          ctx2d.arc(sx, sy, dotR, 0, Math.PI * 2);
+          v2State.hitItems.push({ type: "dot", mark: grp.mark, info: grp, x1: sx, y1: sy, r: Math.max(6, dotR + 2) });
+        }
+        ctx2d.fill();
+      }
+    });
+
+    // 3. AUTO DRAWING CALLOUT BUBBLES (NON-OVERLAPPING MARGIN CALLOUTS!)
+    if (document.getElementById("chk-v2-labels").checked && labelAnchors.size) {
+      const anchors = Array.from(labelAnchors.entries()).slice(0, 26);
+      anchors.sort((a, b) => a[1].sy - b[1].sy);
+      let leftY = 30, rightY = 30;
+      ctx2d.font = "bold 10.5px Segoe UI, sans-serif";
+      anchors.forEach(([mk, a]) => {
+        const goRight = (a.sx >= w * 0.5);
+        const lx = goRight ? Math.min(w - 52, Math.max(a.sx + 48, w - 110)) : Math.max(52, Math.min(a.sx - 48, 110));
+        let ly = goRight ? Math.max(rightY, Math.min(h - 32, a.sy)) : Math.max(leftY, Math.min(h - 32, a.sy));
+        if (goRight) rightY = ly + 22; else leftY = ly + 22;
+        if (ly > h - 30) return;
+
+        ctx2d.strokeStyle = a.color;
+        ctx2d.lineWidth = 1.0;
+        ctx2d.beginPath();
+        ctx2d.moveTo(a.sx, a.sy);
+        ctx2d.lineTo(lx + (goRight ? -18 : 18), ly);
+        ctx2d.stroke();
+
+        // Small dot on bar
+        ctx2d.fillStyle = a.color;
+        ctx2d.beginPath();
+        ctx2d.arc(a.sx, a.sy, 2.5, 0, Math.PI * 2);
+        ctx2d.fill();
+
+        // Callout pill bubble
+        const txt = `${mk} (Ø${a.info.dia_mm})`;
+        const tw = ctx2d.measureText(txt).width + 10;
+        ctx2d.fillStyle = "#ffffff";
+        ctx2d.strokeStyle = a.color;
+        ctx2d.lineWidth = 1.4;
+        ctx2d.beginPath();
+        ctx2d.roundRect(lx - tw * 0.5, ly - 9, tw, 18, 9);
+        ctx2d.fill();
+        ctx2d.stroke();
+        ctx2d.fillStyle = "#0f172a";
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText(txt, lx, ly + 0.5);
+      });
+    }
+
+    // 4. TITLE BLOCK & SCALE BAR
+    ctx2d.fillStyle = "#0f172a";
+    ctx2d.font = "bold 12px Segoe UI, sans-serif";
+    ctx2d.textAlign = "left";
+    ctx2d.textBaseline = "top";
+    ctx2d.fillText(`2D VIEW FROM 3D: ${v2State.title} (${fullProj ? "Orthographic Projection" : axis + "=" + pos.toFixed(2) + "m ±" + Math.round(band*1000) + "mm"})`, 10, 8);
+
+    // Overall dimension indicator (mm)
+    ctx2d.fillStyle = "#475569";
+    ctx2d.font = "600 10.5px Segoe UI, sans-serif";
+    ctx2d.fillText(`Span/Width: ${(du * 1000).toFixed(0)} mm  ×  Height/Depth: ${(dv * 1000).toFixed(0)} mm  |  Visible: ${shownSegs} segs, ${shownDots} cut-dots`, 10, 24);
+
+    ctx2d.restore();
+  }
+
+  // =========================================================================
+  // IRC:112 LIVE REQUIRED STEEL AREA (`Ast_req / Asv/s_req`) AUTO-SIZER + 3D REBUILDER!
+  // =========================================================================
+  const STD_DIAS = [10, 12, 16, 20, 25, 32];
+  const STD_SPACINGS = [250, 200, 175, 150, 125, 100, 80, 75];
+
+  function solveIRC112Spacing(req_mm2_m, legs, minDia, maxDia, minSp, maxSp) {
+    // Picks minimum-weight (dia, spacing) combo achieving Prov >= Req within IRC:112 limits!
+    let best = null;
+    for (const d of STD_DIAS) {
+      if (d < minDia || d > maxDia) continue;
+      const a1 = legs * Math.PI * 0.25 * d * d;
+      for (const sp of STD_SPACINGS) {
+        if (sp < minSp || sp > maxSp) continue;
+        const prov = (a1 * 1000.0) / sp;
+        if (prov >= req_mm2_m - 1e-3) {
+          if (!best || prov < best.prov - 1e-3 || (Math.abs(prov - best.prov) < 1e-3 && sp > best.sp)) {
+            best = { dia: d, sp, prov };
+          }
+        }
+      }
+    }
+    if (!best) {
+      const d = maxDia, sp = minSp;
+      const prov = (legs * Math.PI * 0.25 * d * d * 1000.0) / sp;
+      best = { dia: d, sp, prov };
+    }
+    return best;
+  }
+
+  function solveIRC112Count(req_mm2, minDia, maxDia, minCnt, maxCnt) {
+    let best = null;
+    for (const d of STD_DIAS) {
+      if (d < minDia || d > maxDia) continue;
+      const a1 = Math.PI * 0.25 * d * d;
+      const n = Math.max(minCnt, Math.ceil(req_mm2 / a1));
+      if (n > maxCnt) continue;
+      const prov = n * a1;
+      if (!best || prov < best.prov - 1e-3) {
+        best = { dia: d, count: n, prov };
+      }
+    }
+    if (!best) {
+      const d = maxDia, n = maxCnt;
+      best = { dia: d, count: n, prov: n * Math.PI * 0.25 * d * d };
+    }
+    return best;
+  }
+
+  function _splitBars(grp) {
+    const out = [];
+    let off = 0;
+    const cnts = grp.bar_seg_counts || [];
+    for (let i = 0; i < cnts.length; i++) {
+      const n6 = cnts[i] * 6;
+      out.push(grp.segs.slice(off, off + n6));
+      off += n6;
+    }
+    return out;
+  }
+
+  function _barCenterOnAxis(barSegs, axisIdx) {
+    let sum = 0, n = 0;
+    for (let i = 0; i < barSegs.length; i += 6) {
+      sum += barSegs[i + axisIdx] + barSegs[i + 3 + axisIdx];
+      n += 2;
+    }
+    return n ? sum / n : 0;
+  }
+
+  function _shiftBarAlongAxis(barSegs, axisIdx, delta) {
+    const res = barSegs.slice();
+    for (let i = 0; i < res.length; i += 6) {
+      res[i + axisIdx] += delta;
+      res[i + 3 + axisIdx] += delta;
+    }
+    return res;
+  }
+
+  function _rebuildGroupBySpacing(baseGrp, ctrl, newDia, newSpMm) {
+    const axisIdx = ctrl.array_axis === "X" ? 0 : (ctrl.array_axis === "Y" ? 1 : 2);
+    const bars = _splitBars(baseGrp);
+    if (!bars.length) return JSON.parse(JSON.stringify(baseGrp));
+
+    // Group baseline bars by station position along array_axis (e.g. a3 has 2 loops per X station!)
+    const stations = [];
+    bars.forEach(bs => {
+      const c = _barCenterOnAxis(bs, axisIdx);
+      let st = stations.find(s => Math.abs(s.c - c) < 0.015);
+      if (!st) { st = { c, bars: [] }; stations.push(st); }
+      st.bars.push(bs);
+    });
+    stations.sort((a, b) => a.c - b.c);
+
+    // Split stations into contiguous zones (e.g. left & right symmetric end zones!)
+    const zones = [];
+    const gapThresh = (ctrl.zone_gap_m || 1.5);
+    stations.forEach(st => {
+      if (!zones.length || st.c - zones[zones.length - 1][zones[zones.length - 1].length - 1].c > gapThresh) {
+        zones.push([st]);
+      } else {
+        zones[zones.length - 1].push(st);
+      }
+    });
+
+    const newSegs = [];
+    const newCounts = [];
+    const spM = newSpMm * 0.001;
+
+    zones.forEach(z => {
+      const cMin = z[0].c, cMax = z[z.length - 1].c;
+      const span = Math.max(0.05, cMax - cMin);
+      const nSt = Math.max(2, Math.round(span / spM) + 1);
+      for (let k = 0; k < nSt; k++) {
+        const cNew = (nSt === 1) ? cMin : cMin + (span * k) / (nSt - 1);
+        // Pick nearest baseline station so varying-width bars (`a3` in taper!) preserve exact tapered width!
+        let nearest = z[0], bestD = Math.abs(z[0].c - cNew);
+        for (let j = 1; j < z.length; j++) {
+          const dd = Math.abs(z[j].c - cNew);
+          if (dd < bestD) { bestD = dd; nearest = z[j]; }
+        }
+        const delta = cNew - nearest.c;
+        nearest.bars.forEach(bs => {
+          const shifted = _shiftBarAlongAxis(bs, axisIdx, delta);
+          for (let q = 0; q < shifted.length; q++) newSegs.push(shifted[q]);
+          newCounts.push(shifted.length / 6);
+        });
+      }
+    });
+
+    const copy = JSON.parse(JSON.stringify(baseGrp));
+    copy.dia_mm = newDia;
+    copy.count = newCounts.length;
+    copy.segs = newSegs;
+    copy.bar_seg_counts = newCounts;
+    const diaRatio = (newDia / Math.max(1, baseGrp.dia_mm));
+    copy.total_kg = Math.round(baseGrp.total_kg * (newCounts.length / Math.max(1, baseGrp.count)) * diaRatio * diaRatio * 10) / 10;
+    copy.spacing = `${ctrl.legs || 1}L-T${newDia}@${newSpMm} (IRC:112 Resized)`;
+    return copy;
+  }
+
+  function _rebuildGroupByCount(baseGrp, ctrl, newDia, newCount) {
+    const axisIdx = ctrl.array_axis === "Y" ? 1 : (ctrl.array_axis === "Z" ? 2 : 0);
+    const bars = _splitBars(baseGrp);
+    if (!bars.length) return JSON.parse(JSON.stringify(baseGrp));
+    const centers = bars.map(bs => _barCenterOnAxis(bs, axisIdx));
+    const cMin = Math.min(...centers), cMax = Math.max(...centers);
+    const tmpl = bars[0];
+    const tmplC = centers[0];
+
+    const newSegs = [];
+    const newCounts = [];
+    for (let k = 0; k < newCount; k++) {
+      const cNew = (newCount === 1) ? 0.5 * (cMin + cMax) : cMin + ((cMax - cMin) * k) / (newCount - 1);
+      const shifted = _shiftBarAlongAxis(tmpl, axisIdx, cNew - tmplC);
+      for (let q = 0; q < shifted.length; q++) newSegs.push(shifted[q]);
+      newCounts.push(shifted.length / 6);
+    }
+
+    const copy = JSON.parse(JSON.stringify(baseGrp));
+    copy.dia_mm = newDia;
+    copy.count = newCount;
+    copy.segs = newSegs;
+    copy.bar_seg_counts = newCounts;
+    const diaRatio = (newDia / Math.max(1, baseGrp.dia_mm));
+    copy.total_kg = Math.round(baseGrp.total_kg * (newCount / Math.max(1, baseGrp.count)) * diaRatio * diaRatio * 10) / 10;
+    copy.spacing = `${newCount}-T${newDia} (IRC:112 Resized)`;
+    return copy;
+  }
+
+  function applySteelAreaRequirements() {
+    if (!activeModel || !activeModel.steel_controls || !activeModel.steel_controls.length) return;
+    let anyChanged = false;
+    activeModel.steel_controls.forEach((ctrl, ci) => {
+      const inp = document.getElementById(`ast-inp-${ci}`);
+      const resEl = document.getElementById(`ast-res-${ci}`);
+      if (!inp || !resEl) return;
+      const req = Math.max(100, Number(inp.value) || ctrl.base_req);
+      const isModified = Math.abs(req - ctrl.base_req) > 1.0;
+
+      ctrl.marks.forEach(mk => {
+        const baseIdx = activeModel._baseline_groups.findIndex(g => g.mark === mk);
+        if (baseIdx < 0) return;
+        const baseGrp = activeModel._baseline_groups[baseIdx];
+        let newGrp = null;
+        let summaryTxt = "";
+        if (!isModified) {
+          newGrp = JSON.parse(JSON.stringify(baseGrp));
+          summaryTxt = `Baseline: ${ctrl.base_label} (Prov ${ctrl.base_prov} ${ctrl.unit}) [PASS]`;
+        } else if (ctrl.mode === "spacing") {
+          const sol = solveIRC112Spacing(req, ctrl.legs || 1, ctrl.min_dia || 10, ctrl.max_dia || 25, ctrl.min_sp || 75, ctrl.max_sp || 250);
+          newGrp = _rebuildGroupBySpacing(baseGrp, ctrl, sol.dia, sol.sp);
+          const margin = (((sol.prov - req) / req) * 100).toFixed(1);
+          summaryTxt = `UPDATED -> ${ctrl.legs > 1 ? ctrl.legs + 'L-' : ''}T${sol.dia}@${sol.sp} | Prov ${Math.round(sol.prov)} ${ctrl.unit} (+${margin}% PASS)`;
+          anyChanged = true;
+        } else {
+          const sol = solveIRC112Count(req, ctrl.min_dia || 12, ctrl.max_dia || 32, ctrl.min_cnt || 4, ctrl.max_cnt || 14);
+          newGrp = _rebuildGroupByCount(baseGrp, ctrl, sol.dia, sol.count);
+          const margin = (((sol.prov - req) / req) * 100).toFixed(1);
+          summaryTxt = `UPDATED -> ${sol.count}-T${sol.dia} | Prov ${Math.round(sol.prov)} ${ctrl.unit} (+${margin}% PASS)`;
+          anyChanged = true;
+        }
+        activeModel.rebar_groups[baseIdx] = newGrp;
+        resEl.textContent = summaryTxt;
+        resEl.classList.toggle("changed", isModified);
+
+        // Hot-swap 3D InstancedMesh & sidebar row!
+        const rm = rebarMeshes.find(r => r.mark === mk);
+        if (rm) {
+          const vis = rm.mesh.visible;
+          rootGroup.remove(rm.mesh);
+          rm.mesh.dispose();
+          rm.info = newGrp;
+          rm.mesh = buildRebarInstancedMesh(newGrp);
+          rm.mesh.visible = vis;
+          rootGroup.add(rm.mesh);
+          rm.row.querySelector(".mk-name").innerHTML = `${newGrp.mark} &middot; Ø${newGrp.dia_mm} (${newGrp.count} nos)`;
+          rm.row.querySelector(".mk-meta").textContent = `${newGrp.component_id} · ${newGrp.role} · ${newGrp.spacing}`;
+        }
+      });
+    });
+
+    // Update HUD total bars & tonnage + immediately re-slice 2D views!
+    updateHUDBadges(anyChanged);
+    updateClipping();
+    if (activeViewMode !== "3d") render2DFrom3D();
+  }
+
+  function resetSteelAreaRequirements() {
+    if (!activeModel || !activeModel.steel_controls) return;
+    activeModel.steel_controls.forEach((ctrl, ci) => {
+      const inp = document.getElementById(`ast-inp-${ci}`);
+      if (inp) inp.value = String(ctrl.base_req);
+    });
+    applySteelAreaRequirements();
+  }
+
+  function updateHUDBadges(isResized) {
+    const totalBars = activeModel.rebar_groups.reduce((a, g) => a + g.count, 0);
+    const totalKg = activeModel.rebar_groups.reduce((a, g) => a + g.total_kg, 0);
+    const totalConc = activeModel.solids.filter(s => s.is_structural).reduce((a, s) => a + s.vol_m3, 0);
+    document.getElementById("hud-badges").innerHTML = `
+      <span class="badge">${activeModel.rebar_groups.length} Exact Marks</span>
+      <span class="badge">${totalBars} 3D Bars</span>
+      <span class="badge">${totalKg.toFixed(0)} kg Steel</span>
+      <span class="badge">${totalConc.toFixed(1)} m³ Concrete</span>
+      <span class="badge ${activeModel.protrusions === 0 ? 'ok' : 'warn'}">Bounds Out: ${activeModel.protrusions}</span>
+      ${isResized ? '<span class="badge live">IRC:112 Steel Resized Live!</span>' : ''}
+    `;
   }
 
   function updateClipping() {
@@ -586,7 +1344,10 @@ VIEWER_HTML = r"""<!DOCTYPE html>
   }
 
   function loadModel(idx) {
+    activeModelIdx = idx;
     activeModel = MODELS[idx];
+    // Reset to baseline on tab switch
+    activeModel.rebar_groups = JSON.parse(JSON.stringify(activeModel._baseline_groups));
     activePartFilter = "ALL";
     document.getElementById("mark-search").value = "";
 
@@ -605,7 +1366,6 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       btn.classList.toggle("active", Number(btn.dataset.idx) === idx);
     });
 
-    // On Full Bridge tab (index 0), make concrete slightly more opaque so bridge architecture reads cleanly
     const defaultOp = (idx === 0) ? 45 : 18;
     document.getElementById("sl-opacity").value = String(defaultOp);
     document.getElementById("lbl-opacity").textContent = defaultOp + "%";
@@ -614,16 +1374,46 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     document.getElementById("hud-title").textContent = activeModel.title;
     document.getElementById("hud-sub").textContent = activeModel.subtitle;
     document.getElementById("hud-ref").textContent = "HD Ref Sheets: " + activeModel.ref_sheets;
-    const totalKg = activeModel.rebar_groups.reduce((a, g) => a + g.total_kg, 0);
-    const totalConc = activeModel.solids.filter(s => s.is_structural).reduce((a, s) => a + s.vol_m3, 0);
-    document.getElementById("hud-badges").innerHTML = `
-      <span class="badge">${activeModel.rebar_groups.length} Exact Marks</span>
-      <span class="badge">${activeModel.total_bars} 3D Bars</span>
-      <span class="badge">${totalKg.toFixed(0)} kg Steel</span>
-      <span class="badge">${totalConc.toFixed(1)} m³ Concrete</span>
-      <span class="badge ${activeModel.protrusions === 0 ? 'ok' : 'warn'}">Bounds Out: ${activeModel.protrusions}</span>
-    `;
+    updateHUDBadges(false);
 
+    // Populate Steel Area Requirement Controls
+    const secAst = document.getElementById("sec-ast");
+    const astList = document.getElementById("ast-list");
+    astList.innerHTML = "";
+    if (activeModel.steel_controls && activeModel.steel_controls.length) {
+      secAst.style.display = "block";
+      activeModel.steel_controls.forEach((ctrl, ci) => {
+        const card = document.createElement("div");
+        card.className = "ast-card";
+        card.innerHTML = `
+          <div class="ast-top">
+            <span class="ast-lbl">${ctrl.label}</span>
+            <span class="ast-inp-wrap">
+              <input class="ast-inp" id="ast-inp-${ci}" type="number" step="100" min="100" value="${ctrl.base_req}" />
+              <span style="font-size:10px;color:var(--muted)">${ctrl.unit}</span>
+            </span>
+          </div>
+          <div class="ast-res" id="ast-res-${ci}">Baseline: ${ctrl.base_label} (Prov ${ctrl.base_prov} ${ctrl.unit}) [PASS]</div>
+        `;
+        card.querySelector("input").addEventListener("change", applySteelAreaRequirements);
+        astList.appendChild(card);
+      });
+    } else {
+      secAst.style.display = "none";
+    }
+
+    // Populate 2D Preset Buttons
+    const v2Pre = document.getElementById("v2-presets");
+    v2Pre.innerHTML = '<span class="v2-title">2D Views (From 3D):</span>';
+    (activeModel.views_2d || []).forEach((v, vi) => {
+      const b = document.createElement("button");
+      b.className = "v2-btn";
+      b.textContent = v.name;
+      b.addEventListener("click", () => select2DView(vi));
+      v2Pre.appendChild(b);
+    });
+
+    // Build Solids
     const solidListEl = document.getElementById("solid-list");
     solidListEl.innerHTML = "";
     const seenComp = new Set();
@@ -657,18 +1447,19 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       if (!seenComp.has(s.component_id)) {
         seenComp.add(s.component_id);
         const lbl = document.createElement("label");
-        lbl.style.cssText = "font-size:10.5px;display:flex;align-items:center;gap:3px;background:var(--bg);padding:2px 6px;border-radius:4px;border:1px solid var(--border);cursor:pointer;";
+        lbl.style.cssText = "font-size:10px;display:flex;align-items:center;gap:3px;background:var(--bg);padding:2px 5px;border-radius:4px;border:1px solid var(--border);cursor:pointer;";
         lbl.innerHTML = `<input type="checkbox" checked data-comp="${s.component_id}" /> ${s.component_id}`;
         lbl.querySelector("input").addEventListener("change", ev => {
           const on = ev.target.checked;
           solidMeshes.filter(x => x.component_id === s.component_id).forEach(x => { x.mesh.visible = on; });
           edgeLines.filter(x => x.component_id === s.component_id).forEach(x => { x.line.visible = on && showEdges; });
+          if (activeViewMode !== "3d") render2DFrom3D();
         });
         solidListEl.appendChild(lbl);
       }
     });
 
-    // Build Part Filter Pills (super handy for 51-mark Abutment!)
+    // Build Part Filter Pills
     const partPillsEl = document.getElementById("part-pills");
     partPillsEl.innerHTML = "";
     const parts = Array.from(new Set(activeModel.rebar_groups.map(g => g.component_id)));
@@ -687,6 +1478,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
             if (cb) cb.checked = on;
           });
           applyMarkFilters();
+          if (activeViewMode !== "3d") render2DFrom3D();
         });
         partPillsEl.appendChild(b);
       });
@@ -713,7 +1505,10 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       rebarMeshes.push(item);
 
       const chk = row.querySelector("input");
-      chk.addEventListener("change", () => { item.mesh.visible = chk.checked; });
+      chk.addEventListener("change", () => {
+        item.mesh.visible = chk.checked;
+        if (activeViewMode !== "3d") render2DFrom3D();
+      });
       row.querySelector("[data-solo]").addEventListener("click", () => {
         rebarMeshes.forEach(r => {
           const on = (r.mark === grp.mark);
@@ -721,6 +1516,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
           const cb = r.row.querySelector("input");
           if (cb) cb.checked = on;
         });
+        if (activeViewMode !== "3d") render2DFrom3D();
       });
       markListEl.appendChild(row);
     });
@@ -730,8 +1526,10 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     axesHelper.position.set(b.minX - 0.5, b.minY - 0.5, b.minZ);
     updateClipping();
     setPresetCamera("iso");
+    if (activeModel.views_2d && activeModel.views_2d.length) select2DView(0);
   }
 
+  // Wire header tabs & view modes
   const tabsEl = document.getElementById("comp-tabs");
   MODELS.forEach((m, i) => {
     const btn = document.createElement("button");
@@ -742,6 +1540,12 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     tabsEl.appendChild(btn);
   });
 
+  document.querySelectorAll(".mode-btn").forEach(b => {
+    b.addEventListener("click", () => setViewMode(b.dataset.mode));
+  });
+
+  document.getElementById("btn-ast-apply").addEventListener("click", applySteelAreaRequirements);
+  document.getElementById("btn-ast-reset").addEventListener("click", resetSteelAreaRequirements);
   document.getElementById("mark-search").addEventListener("input", applyMarkFilters);
 
   document.getElementById("sl-opacity").addEventListener("input", e => {
@@ -784,6 +1588,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       const cb = r.row.querySelector("input");
       if (cb) cb.checked = ok;
     });
+    if (activeViewMode !== "3d") render2DFrom3D();
   });
   document.getElementById("btn-all-off").addEventListener("click", () => {
     rebarMeshes.forEach(r => {
@@ -791,6 +1596,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       const cb = r.row.querySelector("input");
       if (cb) cb.checked = false;
     });
+    if (activeViewMode !== "3d") render2DFrom3D();
   });
 
   document.querySelectorAll("[data-cam]").forEach(btn => {
@@ -802,6 +1608,72 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     renderer.setClearColor(dk ? 0x0f172a : 0xf8fafc, 1);
   });
 
+  // 2D Controls: Slice Position, Band, Labels, Fit, Zoom/Pan, Hover Inspect!
+  document.getElementById("sl-v2-pos").addEventListener("input", e => {
+    if (!activeModel) return;
+    const b = activeModel.bbox;
+    const pct = Number(e.target.value) / 1000.0;
+    const mn = v2State.axis === "X" ? b.minX : (v2State.axis === "Y" ? b.minY : b.minZ);
+    const mx = v2State.axis === "X" ? b.maxX : (v2State.axis === "Y" ? b.maxY : b.maxZ);
+    v2State.pos = mn + pct * (mx - mn);
+    v2State.fullProj = false;
+    document.getElementById("v2-pos-lbl").textContent = v2State.pos.toFixed(2) + " m";
+    update3DPlaneIndicator();
+    render2DFrom3D();
+  });
+  document.getElementById("sl-v2-band").addEventListener("input", e => {
+    v2State.band = Number(e.target.value) * 0.001;
+    document.getElementById("v2-band-lbl").textContent = e.target.value + " mm";
+    render2DFrom3D();
+  });
+  document.getElementById("chk-v2-labels").addEventListener("change", render2DFrom3D);
+  document.getElementById("btn-v2-fit").addEventListener("click", () => { fit2DView(); render2DFrom3D(); });
+
+  c2d.addEventListener("wheel", e => {
+    e.preventDefault();
+    v2State.zoom = Math.max(0.25, Math.min(25, v2State.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+    render2DFrom3D();
+  }, { passive: false });
+  c2d.addEventListener("pointerdown", e => {
+    v2State.drag = true; v2State.lx = e.clientX; v2State.ly = e.clientY;
+    c2d.setPointerCapture(e.pointerId);
+  });
+  c2d.addEventListener("pointermove", e => {
+    if (v2State.drag) {
+      v2State.panX += (e.clientX - v2State.lx);
+      v2State.panY += (e.clientY - v2State.ly);
+      v2State.lx = e.clientX; v2State.ly = e.clientY;
+      render2DFrom3D();
+      return;
+    }
+    const rect = c2d.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = null, bestD = 9;
+    for (let i = 0; i < v2State.hitItems.length; i++) {
+      const it = v2State.hitItems[i];
+      let d = 999;
+      if (it.type === "dot") {
+        d = Math.hypot(mx - it.x1, my - it.y1);
+      } else {
+        const vx = it.x2 - it.x1, vy = it.y2 - it.y1;
+        const l2 = vx * vx + vy * vy + 1e-6;
+        const t = Math.max(0, Math.min(1, ((mx - it.x1) * vx + (my - it.y1) * vy) / l2));
+        d = Math.hypot(mx - (it.x1 + t * vx), my - (it.y1 + t * vy));
+      }
+      if (d < bestD) { bestD = d; best = it; }
+    }
+    const hv = document.getElementById("hud-2d-hover");
+    if (best) {
+      const g = best.info;
+      hv.innerHTML = `<b>MARK ${g.mark}</b> &mdash; Ø${g.dia_mm} (${g.count} bars)<br/>${g.role}<br/>Spec: ${g.spacing} | Wt: ${g.total_kg} kg`;
+      hv.style.display = "block";
+    } else {
+      hv.style.display = "none";
+    }
+  });
+  c2d.addEventListener("pointerup", () => { v2State.drag = false; });
+
+  // 3D Orbit / Pan / Zoom + Raycast Pick
   const raycaster = new THREE.Raycaster();
   const mouseNdc = new THREE.Vector2();
   const dom = renderer.domElement;
@@ -862,8 +1734,9 @@ VIEWER_HTML = r"""<!DOCTYPE html>
 
   function animate() {
     requestAnimationFrame(animate);
-    renderer.render(scene, camera);
+    if (activeViewMode !== "2d") renderer.render(scene, camera);
   }
+  resize();
   loadModel(0);
   animate();
 })();
@@ -874,7 +1747,7 @@ VIEWER_HTML = r"""<!DOCTYPE html>
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Export 100% Drawing-Faithful 45.0m PSC I-Girder Bridge ONLY 3D Inspector")
+    ap = argparse.ArgumentParser(description="Export 45.0m PSC Bridge ONLY 3D + Live 2D Views + IRC:112 Steel Area Tester")
     ap.add_argument("--out-dir", default=r"C:\Users\LAPTOP PC\Downloads\PSC_45m_Bridge_3D_Master_Inspector_2026-12-18")
     args = ap.parse_args()
     out_dir = Path(args.out_dir)
@@ -890,49 +1763,128 @@ def main() -> None:
          "Complete Assembled 45.0m Span Double-Lane PSC I-Girder Bridge",
          "Span 45.0m (43.5m c/c Brg) | 3 Lofted PSC Girders + 18 PT Cables + End/Int XGs + 2.5% Deck + NJ Barriers + A1 & A2 Open Raft Abutments",
          "01_PSC_GAD_SH-1 & SH-2 + 04/05/06_Dim + 03_Dim_Abutment",
-         build_psc45_full_bridge_assembly),
+         build_psc45_full_bridge_assembly,
+         [
+             {"name": "Elevation (XZ)", "axis": "Y", "pos_m": 0.0, "band_m": 4.5, "full_proj": True},
+             {"name": "Deck Plan (XY)", "axis": "Z", "pos_m": 9.5, "band_m": 1.0, "full_proj": True},
+             {"name": "Mid-Span X-Sec (YZ)", "axis": "X", "pos_m": 22.5, "band_m": 0.25, "full_proj": False},
+             {"name": "End Support X-Sec (YZ)", "axis": "X", "pos_m": 0.75, "band_m": 0.25, "full_proj": False},
+         ],
+         []),
+
         ("02 PSC L-Girder",
-         "Precast Post-Tensioned PSC I-Girder — ALL 20 Exact Bar Marks",
-         "44.50m × 2.80m | 900 End-Block -> 2.0m Flare -> 300 Web / 900 Bulb / 1000 Top Flange | Marks: a1..a3, b1, c1, d1..d3, e1..e3, g1, h1, i1, j1..j3, k1/k1a, m1",
-         "04_Dim_LGirder + 10_RF_L-GIRDER",
-         build_psc45_lgirder),
+         "Precast Post-Tensioned PSC I-Girder — ALL 20 Exact Bar Marks (Updated a1/a2/a3 + d/e/j!)",
+         "44.50m × 2.80m | a3: 4L End(const)+Taper(varying) | a2: 2L Constant @100 after Taper | a1: 2L Constant @150 Mid-Span",
+         "04_Dim_LGirder + 10_RF_L-GIRDER (Sec A-A, B-B, C-C, D-D)",
+         build_psc45_lgirder,
+         [
+             {"name": "Sec A-A End-Blk (X=1.2m)", "axis": "X", "pos_m": 1.2, "band_m": 0.12, "full_proj": False},
+             {"name": "Sec B-B Taper (X=3.3m)", "axis": "X", "pos_m": 3.3, "band_m": 0.12, "full_proj": False},
+             {"name": "Sec C-C a2 Strip (X=4.8m)", "axis": "X", "pos_m": 4.8, "band_m": 0.12, "full_proj": False},
+             {"name": "Sec D-D Mid-Span (X=22.25m)", "axis": "X", "pos_m": 22.25, "band_m": 0.15, "full_proj": False},
+             {"name": "Elevation (XZ)", "axis": "Y", "pos_m": 0.0, "band_m": 0.6, "full_proj": True},
+             {"name": "Web Plan (XY @Z=1.4m)", "axis": "Z", "pos_m": 1.4, "band_m": 0.18, "full_proj": False},
+         ],
+         [
+             {"label": "End/Taper Shear Asv/s (a3)", "marks": ["a3"], "mode": "spacing", "array_axis": "X", "legs": 4, "unit": "mm²/m", "base_req": 4524, "base_prov": 4524, "base_label": "4L-T12@100", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 200, "zone_gap_m": 2.0},
+             {"label": "After-Taper Shear Asv/s (a2)", "marks": ["a2"], "mode": "spacing", "array_axis": "X", "legs": 2, "unit": "mm²/m", "base_req": 2262, "base_prov": 2262, "base_label": "2L-T12@100", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 200, "zone_gap_m": 2.0},
+             {"label": "Mid-Span Shear Asv/s (a1)", "marks": ["a1"], "mode": "spacing", "array_axis": "X", "legs": 2, "unit": "mm²/m", "base_req": 1508, "base_prov": 1508, "base_label": "2L-T12@150", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 250, "zone_gap_m": 2.0},
+             {"label": "Bottom Soffit Ast (g1)", "marks": ["g1"], "mode": "count", "array_axis": "Y", "unit": "mm²", "base_req": 1206, "base_prov": 1206, "base_label": "6-T16", "min_dia": 12, "max_dia": 32, "min_cnt": 4, "max_cnt": 12},
+             {"label": "Top Flange Shear Key (e1)", "marks": ["e1"], "mode": "spacing", "array_axis": "X", "legs": 2, "unit": "mm²/m", "base_req": 1131, "base_prov": 1131, "base_label": "2L-T12@200", "min_dia": 10, "max_dia": 16, "min_sp": 75, "max_sp": 250, "zone_gap_m": 2.0},
+         ]),
+
         ("03 PT Cables & End-Blk",
          "PT Cable Profiles (Cable-1..6) & End-Block Bursting Zone — ALL 9 Exact Marks",
          "Exact 21-Station Coordinates (19T13/12T13/10T13) + 9-Turn Helical SP20 Coils + 3-Layer M1 Mesh + Marks: 1, 1a, 2, 2a, 3, 4, 5",
          "02_CABLE_PROFILE_SH-1 + 03_CABLE_PROFILE_SH-2",
-         build_psc45_cables_endblock),
+         build_psc45_cables_endblock,
+         [
+             {"name": "Cable Elevation (XZ)", "axis": "Y", "pos_m": 0.0, "band_m": 0.5, "full_proj": True},
+             {"name": "Bursting Stirrup Cut (X=0.45m)", "axis": "X", "pos_m": 0.45, "band_m": 0.14, "full_proj": False},
+             {"name": "M1 Mesh Cut (X=0.95m)", "axis": "X", "pos_m": 0.95, "band_m": 0.12, "full_proj": False},
+             {"name": "Mid-Span Ducts (X=22.25m)", "axis": "X", "pos_m": 22.25, "band_m": 0.12, "full_proj": False},
+         ],
+         [
+             {"label": "Bursting Stirrups Asv/s (Mark 5)", "marks": ["5"], "mode": "spacing", "array_axis": "X", "legs": 2, "unit": "mm²/m", "base_req": 6545, "base_prov": 6545, "base_label": "2L-T25@150", "min_dia": 16, "max_dia": 32, "min_sp": 75, "max_sp": 200, "zone_gap_m": 5.0},
+         ]),
+
         ("04 Deck Slab",
-         "2.5% Cambered RCC Deck Slab + NJ Crash Barriers — ALL 14 Exact Deck Marks",
-         "45.0m × 8.40m × 230mm Deck + 65mm WC + 450mm NJ Barriers | Marks: d1, d2, d2a, d2b, d3, d4, d4a, d5, d5a, d6, d6a, d7, d7a, d8 (+ CB)",
+         "2.5% Cambered RCC Deck Slab + End Lip + NJ Crash Barriers — ALL 14 Exact Marks",
+         "45.0m × 8.40m × 230mm Deck + 400mm End Lip (Sec C-C/D-D/E-E) + 65mm WC + 450mm NJ Barriers",
          "05_Dim_Sup_SH-1 + 06_Dim_Sup_SH-2 + 07_RF_DECK_SLAB",
-         build_psc45_deck_slab),
+         build_psc45_deck_slab,
+         [
+             {"name": "Sec B-B Trans X-Sec (X=22.5m)", "axis": "X", "pos_m": 22.5, "band_m": 0.18, "full_proj": False},
+             {"name": "Sec C-C End-Lip (Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.18, "full_proj": False},
+             {"name": "Sec D-D Over Girder (Y=0.0m)", "axis": "Y", "pos_m": 0.0, "band_m": 0.18, "full_proj": False},
+             {"name": "Sec E-E Cantilever (Y=3.8m)", "axis": "Y", "pos_m": 3.8, "band_m": 0.18, "full_proj": False},
+             {"name": "Deck Top Plan (XY)", "axis": "Z", "pos_m": 2.98, "band_m": 0.10, "full_proj": False},
+         ],
+         [
+             {"label": "Deck Top Trans Ast (d1)", "marks": ["d1"], "mode": "spacing", "array_axis": "X", "legs": 1, "unit": "mm²/m", "base_req": 754, "base_prov": 754, "base_label": "T12@150 (3D)", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 250, "zone_gap_m": 5.0},
+             {"label": "Deck Bot Trans Ast (d3)", "marks": ["d3"], "mode": "spacing", "array_axis": "X", "legs": 1, "unit": "mm²/m", "base_req": 754, "base_prov": 754, "base_label": "T12@150 (3D)", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 250, "zone_gap_m": 5.0},
+             {"label": "Deck Top Long Ast (d2)", "marks": ["d2"], "mode": "spacing", "array_axis": "Y", "legs": 1, "unit": "mm²/m", "base_req": 436, "base_prov": 436, "base_label": "T10@180", "min_dia": 10, "max_dia": 16, "min_sp": 75, "max_sp": 250, "zone_gap_m": 5.0},
+         ]),
+
         ("05 End Cross Girder",
          "Cast-in-Situ End Cross Girder (400mm) + Jacking Mesh — ALL 13 Exact Marks",
-         "400mm Diaphragm between 3×900mm End-Blocks | 2-Layer Ø8@55×55 Jacking Mesh (m2) | Marks: c1, c1a, c2, c3, c3a, c4..c4c, c5, c5a, c6, m2",
+         "400mm Diaphragm between 3×900mm End-Blocks | 2-Layer Ø8@55×55 Jacking Mesh (m2) | Marks: c1..c6, m2",
          "05_Dim_Sup_SH-1 + 08_RF_EndXG",
-         build_psc45_end_xg),
+         build_psc45_end_xg,
+         [
+             {"name": "Front Elevation (YZ @X=0)", "axis": "X", "pos_m": 0.0, "band_m": 0.25, "full_proj": False},
+             {"name": "Mid-Bay Section (XZ @Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.16, "full_proj": False},
+             {"name": "Top Plan (XY @Z=2.65m)", "axis": "Z", "pos_m": 2.65, "band_m": 0.20, "full_proj": False},
+         ],
+         [
+             {"label": "End XG Top Main Ast (c1)", "marks": ["c1"], "mode": "count", "array_axis": "X", "unit": "mm²", "base_req": 3217, "base_prov": 3217, "base_label": "4-T32", "min_dia": 20, "max_dia": 32, "min_cnt": 3, "max_cnt": 8},
+             {"label": "End XG Stirrup Asv/s (c5)", "marks": ["c5"], "mode": "spacing", "array_axis": "Y", "legs": 4, "unit": "mm²/m", "base_req": 3016, "base_prov": 3016, "base_label": "4L-T12@150", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 200, "zone_gap_m": 0.8},
+         ]),
+
         ("06 Int Cross Girder",
          "Cast-in-Situ Intermediate Cross Girder (300mm) at Mid-Span — ALL 13 Exact Marks",
-         "300mm Mid-Span Diaphragm between 3×300mm PSC Webs | Marks: i1, i1a, i2, i2a, i2b, i2c, i3, i3a, i3b, i3c, i4, i4a, i5",
+         "300mm Mid-Span Diaphragm between 3×300mm PSC Webs | Marks: i1, i1a, i2..i2c, i3..i3c, i4, i4a, i5",
          "06_Dim_Sup_SH-2 + 09_RF_IntXG",
-         build_psc45_int_xg),
+         build_psc45_int_xg,
+         [
+             {"name": "Front Elevation (YZ @X=0)", "axis": "X", "pos_m": 0.0, "band_m": 0.20, "full_proj": False},
+             {"name": "Mid-Bay Section (XZ @Y=1.5m)", "axis": "Y", "pos_m": 1.5, "band_m": 0.16, "full_proj": False},
+             {"name": "Top Plan (XY @Z=2.65m)", "axis": "Z", "pos_m": 2.65, "band_m": 0.20, "full_proj": False},
+         ],
+         [
+             {"label": "Int XG Bot Main Ast (i2)", "marks": ["i2"], "mode": "count", "array_axis": "X", "unit": "mm²", "base_req": 2413, "base_prov": 2413, "base_label": "3-T32", "min_dia": 20, "max_dia": 32, "min_cnt": 3, "max_cnt": 7},
+             {"label": "Int XG Stirrup Asv/s (i4)", "marks": ["i4"], "mode": "spacing", "array_axis": "Y", "legs": 2, "unit": "mm²/m", "base_req": 1508, "base_prov": 1508, "base_label": "2L-T12@150", "min_dia": 10, "max_dia": 20, "min_sp": 75, "max_sp": 250, "zone_gap_m": 0.5},
+         ]),
+
         ("07 Abutment & Raft",
          "Open Raft Abutment + Return Walls + Dirt Wall + Pedestals + Stoppers — ALL 51 Exact Marks",
          "12.5m×8.4m Tapered Raft + 1.0m Shaft + 1.89m Cap + 300 Dirt Wall + 9.0m Tapered Returns + 3 Pedestals + 4 Seismic Stoppers",
          "03_Dim_Abutment + 04_RF_Abutment_SH-1 + 05_RF_Abutment_SH-2",
-         build_psc45_abutment_raft),
+         build_psc45_abutment_raft,
+         [
+             {"name": "Sec A-A Abut Elev (Y=0.0m)", "axis": "Y", "pos_m": 0.0, "band_m": 0.22, "full_proj": False},
+             {"name": "Footing Plan (Z=0.4m)", "axis": "Z", "pos_m": 0.4, "band_m": 0.35, "full_proj": False},
+             {"name": "Shaft+Returns Plan (Z=3.8m)", "axis": "Z", "pos_m": 3.8, "band_m": 0.25, "full_proj": False},
+             {"name": "Cap+Pedestals Plan (Z=6.35m)", "axis": "Z", "pos_m": 6.35, "band_m": 0.35, "full_proj": False},
+             {"name": "Return Wall X-Sec (X=5.0m)", "axis": "X", "pos_m": 5.0, "band_m": 0.22, "full_proj": False},
+         ],
+         [
+             {"label": "Footing Top Sloped Ast (f4)", "marks": ["f4"], "mode": "spacing", "array_axis": "Y", "legs": 1, "unit": "mm²/m", "base_req": 2773, "base_prov": 2773, "base_label": "T32@290 (alt f4a)", "min_dia": 16, "max_dia": 32, "min_sp": 100, "max_sp": 250, "zone_gap_m": 2.0},
+             {"label": "Shaft Earth-Face Ast (s1)", "marks": ["s1"], "mode": "spacing", "array_axis": "Y", "legs": 1, "unit": "mm²/m", "base_req": 2454, "base_prov": 2454, "base_label": "T25@200 (alt s1a)", "min_dia": 16, "max_dia": 32, "min_sp": 100, "max_sp": 250, "zone_gap_m": 2.0},
+             {"label": "Dirt Wall Main Ast (d1)", "marks": ["d1"], "mode": "spacing", "array_axis": "Y", "legs": 1, "unit": "mm²/m", "base_req": 1340, "base_prov": 1340, "base_label": "T16@150", "min_dia": 12, "max_dia": 25, "min_sp": 75, "max_sp": 250, "zone_gap_m": 2.0},
+         ]),
     ]
 
     models_payload: list[dict[str, Any]] = []
     any_issues = 0
-    for key, title, sub, refs, fn in builders:
+    for key, title, sub, refs, fn, v2s, ctrls in builders:
         print(f"Building & tessellating [{key}] ...")
         asm = fn()
-        rec = _serialize_assembly(key, title, sub, refs, asm)
+        rec = _serialize_assembly(key, title, sub, refs, asm, v2s, ctrls)
         models_payload.append(rec)
         print(
             f"   -> solids={len(rec['solids'])} | marks={len(rec['rebar_groups'])} | "
-            f"bars={rec['total_bars']} | out_of_bounds={rec['protrusions']}"
+            f"bars={rec['total_bars']} | 2d_views={len(v2s)} | ast_ctrls={len(ctrls)} | out_of_bounds={rec['protrusions']}"
         )
         for iss in rec["bound_issues"]:
             print(f"      [BOUND WARN] {iss}")

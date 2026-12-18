@@ -242,99 +242,123 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
     z_bot = cov + 6.0
     z_top = D_GIRDER - cov - 6.0
 
-    # --- Zone stations along 44,500 mm girder (`10_RF_L-GIRDER`: End 0..2300, Flare 2300..4300, Trans 4300..5300, Mid 5300..39200) ---
-    xs_end: list[float] = []
-    xs_flare: list[float] = []
-    xs_mid: list[float] = []
+    # --- EXACT 3 ZONES along 44,500 mm girder (`10_RF_L-GIRDER` Elevation + Sections A-A, B-B, C-C, D-D):
+    #   * Zone 1 (`a3, d3, e3`): End-Block (`0..2,300` constant width) + Taper/Flare (`2,300..4,300` varying outer width!) = `0..4,300` each end!
+    #   * Zone 2 (`a2, d2, e2, j2`): `1,000 mm` Transition Strip right AFTER taper (`4,300..5,300` each end) — CONSTANT width identical to `a1`, ONLY closer spacing (`@100`)!
+    #   * Zone 3 (`a1, d1, e1, j1`): Mid-Span (`5,300..39,200`) — CONSTANT web width (`@150` for `a1`, `@200` for `d1/e1/j1`)!
+    #   * Note: `j3` starts at the Bottom Bulb flare (`2,300..4,300`, Section B-B) where the bottom bulb begins!
+    xs_a3: list[float] = []   # 0..4300 each end (End-Block constant + Taper varying) @ 100 c/c
+    xs_a2: list[float] = []   # 4300..5300 each end (1000mm strip AFTER taper, constant width!) @ 100 c/c
+    xs_a1: list[float] = []   # 5300..39200 (Mid-Span, constant width!) @ 150 c/c
     xv = 100.0
     while xv <= L_GIRDER - 100.0 + 1e-3:
         d = min(xv, L_GIRDER - xv)
-        if d <= L_END:
-            xs_end.append(xv)
+        if d <= L_END + L_FLARE + 1e-3:
+            xs_a3.append(xv)
             xv += 100.0
-        elif d <= L_END + L_FLARE + 1000.0:
-            xs_flare.append(xv)
+        elif d <= L_END + L_FLARE + 1000.0 + 1e-3:
+            xs_a2.append(xv)
             xv += 100.0
         else:
-            xs_mid.append(xv)
+            xs_a1.append(xv)
             xv += 150.0
 
-    # 1. `a3` (4L-T12@100 End-Block Stirrup: outer loop + inner loop!)
-    hw_end_st = 0.5 * B_END - cov - 6.0
-    hw_in_st = 145.0
-    for xv in xs_end:
-        bars.append(RebarBar3D("a3", "PSC_GIRDER", "4L-T12@100 End Stirrup (Outer)", 12, _make_rect_loop_yz(xv, -hw_end_st, +hw_end_st, z_bot, z_top, 12, "TL"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="4L-T12@100 End-Blk"))
-        bars.append(RebarBar3D("a3", "PSC_GIRDER", "4L-T12@100 End Stirrup (Inner)", 12, _make_rect_loop_yz(xv, -hw_in_st, +hw_in_st, z_bot + 16.0, z_top - 16.0, 12, "TR"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="4L-T12@100 End-Blk"))
+    # All web stirrups (`a1, a2, a3`) project +150 mm ABOVE precast girder top (`Z = D_GIRDER + 150 = 2950 mm`) into cast-in-situ deck slab (Sections A-A..D-D)!
+    z_stir_top = D_GIRDER + 150.0
+    hw_mid_st = 0.5 * B_WEB - cov - 6.0  # 104 mm half-width -> 208 mm constant web stirrup width!
 
-    # 2. `a2` (2L-T12@100 Flare & Transition Varying-Width Stirrup)
-    for xv in xs_flare:
-        tf = _flare_at_x(xv)
-        hw = (0.5 * B_WEB + tf * (0.5 * B_END - 0.5 * B_WEB)) - cov - 6.0
-        bars.append(RebarBar3D("a2", "PSC_GIRDER", "2L-T12@100 Flare Stirrup", 12, _make_rect_loop_yz(xv, -hw, +hw, z_bot, z_top, 12, "TL"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="2L-T12@100 Flare (Varying)"))
+    # 1. `a3` (4L-T12@100: Constant 820mm outer + 208mm inner in End-Block `0..2300`, AND Varying outer `820->208mm` + 208mm inner in Taper `2300..4300`!)
+    for xv in xs_a3:
+        tf = _flare_at_x(xv)  # 1.0 in End-Block (`0..2300`), linearly 1.0 -> 0.0 across Taper (`2300..4300`)
+        hw_out = (0.5 * B_WEB + tf * (0.5 * B_END - 0.5 * B_WEB)) - cov - 6.0
+        if hw_out > hw_mid_st + 24.0:
+            bars.append(RebarBar3D("a3", "PSC_GIRDER", "4L-T12@100 End/Taper Stirrup (Outer, Varying in Taper)", 12, _make_rect_loop_yz(xv, -hw_out, +hw_out, z_bot, z_stir_top, 12, "TL"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="4L-T12@100 End+Taper"))
+        bars.append(RebarBar3D("a3", "PSC_GIRDER", "4L-T12@100 End/Taper Stirrup (Inner Web Loop)", 12, _make_rect_loop_yz(xv, -hw_mid_st, +hw_mid_st, z_bot + 16.0, z_stir_top - 12.0, 12, "TR"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="4L-T12@100 End+Taper"))
 
-    # 3. `a1` (2L-T12@150 Mid-Span Web Closed Stirrup)
-    hw_mid_st = 0.5 * B_WEB - cov - 6.0
-    for xv in xs_mid:
-        bars.append(RebarBar3D("a1", "PSC_GIRDER", "2L-T12@150 Web Stirrup", 12, _make_rect_loop_yz(xv, -hw_mid_st, +hw_mid_st, z_bot, z_top, 12, "TL"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="2L-T12@150 Mid-Span"))
+    # 2. `a2` (2L-T12@100 — CONSTANT width identical to `a1`, NOT in taper, strictly in `4300..5300` strip at closer `@100` spacing!)
+    for xv in xs_a2:
+        bars.append(RebarBar3D("a2", "PSC_GIRDER", "2L-T12@100 Constant Web Stirrup (1000mm Zone after Taper)", 12, _make_rect_loop_yz(xv, -hw_mid_st, +hw_mid_st, z_bot, z_stir_top, 12, "TL"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="2L-T12@100 After Taper"))
 
-    # 4. `d3` (T10@100 End), `d2` (T10@150 Flare), `d1` (T10@200 Mid) — Top Flange Horizontal Links!
+    # 3. `a1` (2L-T12@150 — CONSTANT width Mid-Span Web Stirrup across `5300..39200`!)
+    for xv in xs_a1:
+        bars.append(RebarBar3D("a1", "PSC_GIRDER", "2L-T12@150 Mid-Span Constant Web Stirrup", 12, _make_rect_loop_yz(xv, -hw_mid_st, +hw_mid_st, z_bot, z_stir_top, 12, "TL"), (0, 0, 1), (1, 0, 0), "51", is_stirrup=True, spacing_note="2L-T12@150 Mid-Span"))
+
+    # 4. `d3` (T10@100 End+Taper `0..4300`), `d2` (T10@150 `4300..5300`), `d1` (T10@200 Mid `5300..39200`) — Exact Top Flange Splay Stirrup (`Section A-A..D-D`)!
     hw_tf = 0.5 * B_TOP - cov - 5.0
     z_tf_b = D_GIRDER - T_TOP + cov + 5.0
-    z_tf_t = D_GIRDER - cov - 22.0
+    z_tf_t = D_GIRDER - cov - 18.0
+    z_splay_in = D_GIRDER - T_TOP - H_TOP_SPLAY + cov + 5.0
     for mk, sp_x, z_rng, note in [
-        ("d3", 100.0, [(140.0, L_END - 40.0), (L_GIRDER - L_END + 40.0, L_GIRDER - 140.0)], "T10@100 End Top Link"),
-        ("d2", 150.0, [(L_END + 50.0, L_END + L_FLARE + 950.0), (L_GIRDER - L_END - L_FLARE - 950.0, L_GIRDER - L_END - 50.0)], "T10@150 Flare Top Link"),
-        ("d1", 200.0, [(L_END + L_FLARE + 1060.0, L_GIRDER - L_END - L_FLARE - 1060.0)], "T10@200 Mid Top Link"),
+        ("d3", 100.0, [(140.0, L_END + L_FLARE - 40.0), (L_GIRDER - L_END - L_FLARE + 40.0, L_GIRDER - 140.0)], "T10@100 End+Taper Top Flange Link"),
+        ("d2", 150.0, [(L_END + L_FLARE + 50.0, L_END + L_FLARE + 950.0), (L_GIRDER - L_END - L_FLARE - 950.0, L_GIRDER - L_END - L_FLARE - 50.0)], "T10@150 Trans Top Flange Link"),
+        ("d1", 200.0, [(L_END + L_FLARE + 1060.0, L_GIRDER - L_END - L_FLARE - 1060.0)], "T10@200 Mid Top Flange Link"),
     ]:
         for x0, x1 in z_rng:
             xv = x0
             while xv <= x1 + 1e-3:
-                pts = [(xv, -hw_tf, z_tf_b), (xv, +hw_tf, z_tf_b), (xv, +hw_tf, z_tf_t), (xv, -hw_tf, z_tf_t), (xv, -hw_tf, z_tf_b + 12.0)]
-                bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 10, pts, (0, 1, 0), (1, 0, 0), "51", is_stirrup=True, spacing_note=note))
-                xv += sp_x
-
-    # 5. `e3` (T12@100 End), `e2` (T12@150 Flare), `e1` (T12@200 Mid) — +150mm Cast-in-Situ Deck Shear-Key Loops!
-    y_sk = 0.5 * B_WEB - cov - 26.0
-    for mk, sp_x, z_rng, note in [
-        ("e3", 100.0, [(170.0, L_END - 30.0), (L_GIRDER - L_END + 30.0, L_GIRDER - 170.0)], "T12@100 End Shear Key (+150)"),
-        ("e2", 150.0, [(L_END + 80.0, L_END + L_FLARE + 970.0), (L_GIRDER - L_END - L_FLARE - 970.0, L_GIRDER - L_END - 80.0)], "T12@150 Flare Shear Key (+150)"),
-        ("e1", 200.0, [(L_END + L_FLARE + 1100.0, L_GIRDER - L_END - L_FLARE - 1100.0)], "T12@200 Mid Shear Key (+150)"),
-    ]:
-        for x0, x1 in z_rng:
-            xv = x0
-            while xv <= x1 + 1e-3:
-                pts = [
-                    (xv, -y_sk - 120.0, D_GIRDER - T_TOP + 35.0),
-                    (xv, -y_sk, D_GIRDER - T_TOP + 35.0),
-                    (xv, -y_sk, D_GIRDER + 150.0),
-                    (xv, +y_sk, D_GIRDER + 150.0),
-                    (xv, +y_sk, D_GIRDER - T_TOP + 35.0),
-                    (xv, +y_sk + 120.0, D_GIRDER - T_TOP + 35.0),
+                # Exact top-flange splay shape: top horizontal -> outer vertical drops -> sloped haunches inward -> crossed hook inside web!
+                pts_d = [
+                    (xv, +35.0, z_splay_in - 15.0),
+                    (xv, -0.5 * B_WEB + cov, z_splay_in),
+                    (xv, -hw_tf, z_tf_b),
+                    (xv, -hw_tf, z_tf_t),
+                    (xv, +hw_tf, z_tf_t),
+                    (xv, +hw_tf, z_tf_b),
+                    (xv, +0.5 * B_WEB - cov, z_splay_in),
+                    (xv, -35.0, z_splay_in - 15.0),
                 ]
-                bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 12, pts, (0, 0, 1), (1, 0, 0), "99", is_stirrup=True, spacing_note=note))
+                bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 10, pts_d, (0, 1, 0), (1, 0, 0), "51", is_stirrup=True, spacing_note=note))
                 xv += sp_x
 
-    # 6. `j3` (T10@100 End), `j2` (T10@150 Flare), `j1` (T10@200 Mid) — Bottom Bulb Confinement U-Links (`150` return)!
+    # 5. `e3` (T12@100 End+Taper `0..4300`), `e2` (T12@150 `4300..5300`), `e1` (T12@200 Mid `5300..39200`) — Exact Wide Top-Flange +150mm Shear Key Hoop (`Section A-A..D-D`)!
+    hw_sk = 0.5 * B_TOP - cov - 18.0
+    for mk, sp_x, z_rng, note in [
+        ("e3", 100.0, [(170.0, L_END + L_FLARE - 30.0), (L_GIRDER - L_END - L_FLARE + 30.0, L_GIRDER - 170.0)], "T12@100 End+Taper Wide Shear Key (+150)"),
+        ("e2", 150.0, [(L_END + L_FLARE + 80.0, L_END + L_FLARE + 970.0), (L_GIRDER - L_END - L_FLARE - 970.0, L_GIRDER - L_END - L_FLARE - 80.0)], "T12@150 Trans Wide Shear Key (+150)"),
+        ("e1", 200.0, [(L_END + L_FLARE + 1100.0, L_GIRDER - L_END - L_FLARE - 1100.0)], "T12@200 Mid Wide Shear Key (+150)"),
+    ]:
+        for x0, x1 in z_rng:
+            xv = x0
+            while xv <= x1 + 1e-3:
+                # Exact Section A-A..D-D shape: downward anchorage tails inside web -> cross -> slope up top-flange haunches -> rise +150mm above girder top across full flange!
+                pts_e = [
+                    (xv, +55.0, z_splay_in - 140.0),
+                    (xv, +55.0, z_splay_in - 10.0),
+                    (xv, -hw_sk, z_tf_b + 12.0),
+                    (xv, -hw_sk, z_stir_top),
+                    (xv, +hw_sk, z_stir_top),
+                    (xv, +hw_sk, z_tf_b + 12.0),
+                    (xv, -55.0, z_splay_in - 10.0),
+                    (xv, -55.0, z_splay_in - 140.0),
+                ]
+                bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 12, pts_e, (0, 0, 1), (1, 0, 0), "99", is_stirrup=True, spacing_note=note))
+                xv += sp_x
+
+    # 6. `j3` (T10@100 Taper `2300..4300` Sec B-B), `j2` (T10@150 `4300..5300` Sec C-C), `j1` (T10@200 Mid `5300..39200` Sec D-D) — Exact X-Crossed Bottom Bulb Confinement Stirrup!
     hw_blb = 0.5 * B_BULB - cov - 5.0
     z_blb_b = cov + 24.0
     z_blb_t = H_BULB - 18.0
+    z_blb_splay = H_BULB + H_BOT_SPLAY
     for mk, sp_x, z_rng, note in [
-        ("j3", 100.0, [(140.0, L_END - 40.0), (L_GIRDER - L_END + 40.0, L_GIRDER - 140.0)], "T10@100 End Bulb Link"),
-        ("j2", 150.0, [(L_END + 50.0, L_END + L_FLARE + 950.0), (L_GIRDER - L_END - L_FLARE - 950.0, L_GIRDER - L_END - 50.0)], "T10@150 Flare Bulb Link"),
-        ("j1", 200.0, [(L_END + L_FLARE + 1060.0, L_GIRDER - L_END - L_FLARE - 1060.0)], "T10@200 Mid Bulb Link"),
+        ("j3", 100.0, [(L_END + 50.0, L_END + L_FLARE - 40.0), (L_GIRDER - L_END - L_FLARE + 40.0, L_GIRDER - L_END - 50.0)], "T10@100 Taper Bulb Confinement (Sec B-B)"),
+        ("j2", 150.0, [(L_END + L_FLARE + 50.0, L_END + L_FLARE + 950.0), (L_GIRDER - L_END - L_FLARE - 950.0, L_GIRDER - L_END - L_FLARE - 50.0)], "T10@150 Trans Bulb Confinement (Sec C-C)"),
+        ("j1", 200.0, [(L_END + L_FLARE + 1060.0, L_GIRDER - L_END - L_FLARE - 1060.0)], "T10@200 Mid Bulb Confinement (Sec D-D)"),
     ]:
         for x0, x1 in z_rng:
             xv = x0
             while xv <= x1 + 1e-3:
-                pts = [
-                    (xv, -hw_blb + 150.0, z_blb_t),
+                # Exact Section B-B..D-D X-crossed bottom bulb stirrup rising 220mm into web!
+                pts_j = [
+                    (xv, +hw_mid_st - 14.0, z_blb_splay + 220.0),
+                    (xv, +hw_mid_st - 14.0, z_blb_splay + 20.0),
                     (xv, -hw_blb, z_blb_t),
                     (xv, -hw_blb, z_blb_b),
                     (xv, +hw_blb, z_blb_b),
                     (xv, +hw_blb, z_blb_t),
-                    (xv, +hw_blb - 150.0, z_blb_t),
+                    (xv, -hw_mid_st + 14.0, z_blb_splay + 20.0),
+                    (xv, -hw_mid_st + 14.0, z_blb_splay + 220.0),
                 ]
-                bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 10, pts, (0, 1, 0), (1, 0, 0), "51", is_stirrup=True, spacing_note=note))
+                bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 10, pts_j, (0, 1, 0), (1, 0, 0), "51", is_stirrup=True, spacing_note=note))
                 xv += sp_x
 
     # 7. `b1` (10-T12 Top Flange Longitudinal Bars: 6 top row + 4 lower row across 1,000mm flange)
@@ -343,12 +367,12 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
     for yv in (-380.0, -240.0, +240.0, +380.0):
         bars.append(RebarBar3D("b1", "PSC_GIRDER", "10-T12 Top Flange Long (Bot Row)", 12, [(60.0, yv, z_tf_b + 16.0), (L_GIRDER - 60.0, yv, z_tf_b + 16.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="10-T12 Top Flange"))
 
-    # 8. `c1` (2×5-T10 Top Splay Longitudinal Bars — 5 each side)
+    # 8. `c1` (2×5-T10 Top Splay Longitudinal Bars — 5 each side, full girder length `Section A-A..D-D`!)
     for sgn in (-1.0, +1.0):
         for k in range(5):
             yv = sgn * (0.5 * B_WEB + 45.0 + k * 68.0)
             zv = D_GIRDER - T_TOP - H_TOP_SPLAY + 30.0 + k * 14.0
-            bars.append(RebarBar3D("c1", "PSC_GIRDER", "2x5-T10 Top Splay Long", 10, [(L_END + 80.0, yv, zv), (L_GIRDER - L_END - 80.0, yv, zv)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x5-T10 Top Splay"))
+            bars.append(RebarBar3D("c1", "PSC_GIRDER", "2x5-T10 Top Splay Long", 10, [(60.0, yv, zv), (L_GIRDER - 60.0, yv, zv)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x5-T10 Top Splay"))
 
     # 9. `g1` (6-T16 Bottom Soffit Longitudinal Bars)
     z_g1 = z_blb_b + 18.0
@@ -356,6 +380,7 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
         bars.append(RebarBar3D("g1", "PSC_GIRDER", "6-T16 Bottom Soffit Main", 16, [(60.0, yv, z_g1), (L_GIRDER - 60.0, yv, z_g1)], (1, 0, 0), (0, 1, 0), "00", spacing_note="6-T16 Bot Soffit"))
 
     # 10. `h1` (2×12-T12 End-Block Outer Face Longitudinal Bars — 0..4900mm each end!)
+    hw_end_st = 0.5 * B_END - cov - 6.0
     y_h1 = hw_end_st - 18.0
     for k in range(12):
         zv = 520.0 + k * ((D_GIRDER - 340.0 - 520.0) / 11.0)
