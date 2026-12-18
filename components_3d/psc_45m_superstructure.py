@@ -296,16 +296,19 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
         for x0, x1 in z_rng:
             xv = x0
             while xv <= x1 + 1e-3:
-                # Exact top-flange splay shape: top horizontal -> outer vertical drops -> sloped haunches inward -> crossed hook inside web!
+                # Exact `10_RF_L-GIRDER` Sec A-A..D-D `d1/d2/d3` bending icon:
+                # Full top horizontal -> outer vertical drops -> sloped haunches tapering to center ->
+                # TWO upward-inward `135°` hooks facing centerline with clean gap at Y=0 (NO crossover — unlike `e1/e2/e3`!)
+                z_apex = z_splay_in - 26.0
                 pts_d = [
-                    (xv, +35.0, z_splay_in - 15.0),
-                    (xv, -0.5 * B_WEB + cov, z_splay_in),
+                    (xv, -18.0, z_apex + 42.0),
+                    (xv, -42.0, z_apex),
                     (xv, -hw_tf, z_tf_b),
                     (xv, -hw_tf, z_tf_t),
                     (xv, +hw_tf, z_tf_t),
                     (xv, +hw_tf, z_tf_b),
-                    (xv, +0.5 * B_WEB - cov, z_splay_in),
-                    (xv, -35.0, z_splay_in - 15.0),
+                    (xv, +42.0, z_apex),
+                    (xv, +18.0, z_apex + 42.0),
                 ]
                 bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 10, pts_d, (0, 1, 0), (1, 0, 0), "51", is_stirrup=True, spacing_note=note))
                 xv += sp_x
@@ -320,18 +323,17 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
         for x0, x1 in z_rng:
             xv = x0
             while xv <= x1 + 1e-3:
-                # Exact Section A-A..D-D shape: follows exact top-flange splay underside cleanly OUTSIDE `c1` dots -> rises +150mm above girder top!
+                # Exact Section A-A..D-D shape: follows exact `d1/d2/d3` sloped haunch -> crosses at Y=0 -> 150mm downward anchor tails!
+                z_apex_e = z_splay_in - 30.0
                 pts_e = [
-                    (xv, +55.0, z_splay_in - 140.0),
-                    (xv, +55.0, z_splay_in - 12.0),
-                    (xv, -0.5 * B_WEB + cov, z_splay_in - 4.0),
-                    (xv, -hw_sk, z_tf_b - 4.0),
+                    (xv, +52.0, z_apex_e - 125.0),
+                    (xv, +52.0, z_apex_e - 10.0),
+                    (xv, -hw_sk, z_tf_b - 5.0),
                     (xv, -hw_sk, z_stir_top),
                     (xv, +hw_sk, z_stir_top),
-                    (xv, +hw_sk, z_tf_b - 4.0),
-                    (xv, +0.5 * B_WEB - cov, z_splay_in - 4.0),
-                    (xv, -55.0, z_splay_in - 12.0),
-                    (xv, -55.0, z_splay_in - 140.0),
+                    (xv, +hw_sk, z_tf_b - 5.0),
+                    (xv, -52.0, z_apex_e - 10.0),
+                    (xv, -52.0, z_apex_e - 125.0),
                 ]
                 bars.append(RebarBar3D(mk, "PSC_GIRDER", note, 12, pts_e, (0, 0, 1), (1, 0, 0), "99", is_stirrup=True, spacing_note=note))
                 xv += sp_x
@@ -369,14 +371,15 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
         bars.append(RebarBar3D("b1", "PSC_GIRDER", "10-T12 Top Flange Long (Single Straight Row)", 12, [(60.0, yv, z_b1), (L_GIRDER - 60.0, yv, z_b1)], (1, 0, 0), (0, 1, 0), "00", spacing_note="10-T12 Top Flange"))
 
     # 8. `c1` (2×5-T10 Top Splay Longitudinal Bars — 5 each side in ONE straight sloped line strictly ABOVE/INSIDE & tangent to `d1/d2/d3` sloped leg!)
-    y_sp_in = 0.5 * B_WEB - cov   # 110 mm (matches `d1/d2/d3` inner splay bend!)
+    y_sp_in = 42.0                # matches `d1/d2/d3` inner apex bend!
     y_sp_out = hw_tf              # 455 mm (matches `d1/d2/d3` outer splay bend!)
+    z_apex_c1 = z_splay_in - 26.0
     for sgn in (-1.0, +1.0):
         for k in range(5):
             # 5 evenly spaced bars strictly between `y = 145 .. 425` riding INSIDE (above) the sloped `d1` stirrup leg!
             yv_abs = 145.0 + k * ((425.0 - 145.0) / 4.0)
             t_sp = (yv_abs - y_sp_in) / (y_sp_out - y_sp_in)
-            z_leg = z_splay_in + t_sp * (z_tf_b - z_splay_in)
+            z_leg = z_apex_c1 + t_sp * (z_tf_b - z_apex_c1)
             zv = z_leg + 11.0
             bars.append(RebarBar3D("c1", "PSC_GIRDER", "2x5-T10 Top Splay Long (Tangent Inside d1)", 10, [(60.0, sgn * yv_abs, zv), (L_GIRDER - 60.0, sgn * yv_abs, zv)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x5-T10 Top Splay"))
 
