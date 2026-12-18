@@ -372,10 +372,10 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
     # 3D Cover-Cage Rebar with Strict Component Ownership + Skew-Exact Geometry!
     bars: list[RebarBar3D] = []
     cov = g.cover
-    d_stir, d_g1, d_g2, d_g3 = 10, 25, 20, 12
-    d_d1, d_d2, d_d3, d_d4, d_d5 = 16, 12, 16, 12, 12
+    d_stir, d_g1, d_g2, d_g3, d_gm = 10, 25, 20, 12, 10
+    d_d1, d_d2, d_d3, d_d4, d_dh, d_df, d_de = 16, 12, 16, 12, 10, 16, 16
     d_cg1, d_cg2, d_cg3, d_cg4 = 20, 16, 10, 12
-    d_cb1, d_cb2 = 12, 10
+    d_cb1, d_cb2 = 12, 12
 
     # Normal cover along oblique end faces (`dx_loc * cos(skew) >= cov + d/2 + margin`)
     w_s1 = g.b_end - 2.0 * cov - d_stir
@@ -478,7 +478,7 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
         z_soff_g = min(g.z_deck_soff(yc - 0.5 * g.b_end), g.z_deck_soff(yc + 0.5 * g.b_end))
         z_stir_top = z_soff_g + 134.0
         z_g2 = z_stir_top - 0.5 * d_stir - 0.5 * d_g2 - 3.0
-        for hy in (-hw_s1, -hw_s1 + 27.8, -hw_s2, -hw_s2 + 27.8, -hw_s2 + 98.5, +hw_s2, +hw_s1):
+        for hy in (-hw_s1, -hw_s1 + 28.0, -hw_s1 + 54.0, -hw_s1 + 78.0, -hw_s1 + 98.0, -hw_s2, -hw_s2 + 28.0, -hw_s2 + 54.0, -hw_s2 + 78.0, -hw_s2 + 98.5, +hw_s2, +hw_s1):
             girder_stirrup_leg_ys.append(yc + hy)
 
         for dy in dys_6_l1:
@@ -528,6 +528,27 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
             pts_yz = make_single_poly_rect_stirrup_135(yc - hw_s2b, cov + 0.5 * d_stir, w_s2b, 177.0, d_stir, hook_corner="TR")
             bars.append(RebarBar3D("S2B", "GIRDER", "stirrup_bulb", d_stir, [(sx, y, z) for y, z in pts_yz], (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), "51", 1, is_stirrup=True, color_hex="#0284c7", spacing_note="T10@200 Bulb", sub_tag=gtag))
 
+        # Bearing-Zone 2-Layer Confinement Mesh (`GM1`, Ref `003_RF_Det` MESH REINF. TYPE-A above bearing CL!)
+        # Placed strictly between G1 bottom bars (`z_g1+36`, `z_g1+72`) and clear of S1 stirrups & end-diaphragm CG1!
+        gm_avoid = list(s1_xs) + [ex + ox for ex in g.end_diaph_xs for ox in bar_dxs_end]
+        for x_brg in (g.x_brg_l, g.x_brg_r):
+            gm_xs_loc: list[float] = []
+            for dx_off in (-160.0, -60.0, +60.0, +160.0):
+                xc_gm = _nudge_clear(x_brg + dx_off, gm_avoid, 24.0, s1_min_loc + 20.0, g.L_girder - s1_min_loc - 20.0)
+                if all(abs(xc_gm - ax) >= 22.0 for ax in gm_avoid) and all(abs(xc_gm - prev) >= 35.0 for prev in gm_xs_loc):
+                    gm_xs_loc.append(xc_gm)
+            y_gm_l = yc - hw_s1 + d_stir + 14.0
+            y_gm_r = yc + hw_s1 - d_stir - 14.0
+            for z_gm in (z_g1 + 36.0, z_g1 + 72.0):
+                for xg_loc in gm_xs_loc:
+                    xg = g.shear_x(xg_loc, yc)
+                    bars.append(RebarBar3D(
+                        "GM1", "GIRDER", "bearing_mesh", d_gm,
+                        [(xg, y_gm_l, z_gm), (xg, y_gm_r, z_gm)],
+                        (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "00", 3,
+                        color_hex="#6366f1", spacing_note="T10 2-Layer Bearing Mesh", sub_tag=gtag,
+                    ))
+
     # Diaphragms (`DIAPHRAGM` — parallel to skew; CG1 end-hooks anchored cleanly inside outer girder web clear of G3!)
     y_cg_l = g.girder_ys[0] - 0.5 * g.b_web + cov + d_stir + d_g3 + 32.0
     y_cg_r = g.girder_ys[-1] + 0.5 * g.b_web - cov - d_stir - d_g3 - 32.0
@@ -556,32 +577,110 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
                     bars.append(RebarBar3D("CG3", "DIAPHRAGM", "cg_stirrup", d_cg3, [(g.shear_x(x, yc_cur), yc_cur, z) for x, z in pts_xz], (0.0, 0.0, 1.0), trans_axis, "51", 1, is_stirrup=True, color_hex="#ca8a04", spacing_note="T10@200 Diaph Stir"))
                     yc_cur += 200.0
 
-    # Deck Slab (`DECK`) — D1/D3 Parallel to Skew, dodging all perpendicular S1/S2 leg & hook crossings!
+    # =========================================================================
+    # DECK SLAB & CRASH BARRIER (`006 Deck Slab.dxf` HD No-Hatch Verified!)
+    # =========================================================================
+    # 1. Deck Transverse Main Bars (`D3` = Ref Mark 1 Top w/ 96mm downturn hooks,
+    #    `D1` = Ref Mark 2 Bot w/ 96mm upturn hooks nested 20mm inside D3 downturn!)
     dk_x_min = max(75.0, math.ceil(((cov + 0.5 * d_d1 + 16.0) / sk_c) / 5.0) * 5.0)
     dk_clr = round(20.0 / sk_c, 1)
     dk_xs: list[float] = []
-    for x in compute_zone_stations([(max(95.0, dk_x_min + 10.0), g.L_girder - max(95.0, dk_x_min + 10.0), 150.0)]):
+    for x in compute_zone_stations([(max(260.0, dk_x_min + 170.0), g.L_girder - max(260.0, dk_x_min + 170.0), 150.0)]):
         xn = _nudge_clear(x, deck_forbid_xs, dk_clr, dk_x_min, g.L_girder - dk_x_min)
         if all(abs(xn - f) >= dk_clr - 1.5 for f in deck_forbid_xs) and (not dk_xs or (xn - dk_xs[-1]) >= 28.0):
             dk_xs.append(xn)
 
-    d1_yz = make_cambered_deck_transverse_bar_yz(g.half_W, g.half_CW, lambda y: g.z_deck_soff(y) + 48.0, cov, d_d1)
-    d3_yz = make_cambered_deck_transverse_bar_yz(g.half_W, g.half_CW, lambda y: g.z_deck_top(y) - 48.0, cov, d_d3)
-    for dx in dk_xs:
-        bars.append(RebarBar3D("D1", "DECK", "deck_bot_t", d_d1, [(g.shear_x(dx, y), y, z) for y, z in d1_yz], trans_axis, (1.0, 0.0, 0.0), "00", 1, color_hex="#16a34a", spacing_note="T16@150 Bot Trans", sub_tag="BOT_MAT"))
-        bars.append(RebarBar3D("D3", "DECK", "deck_top_t", d_d3, [(g.shear_x(dx, y), y, z) for y, z in d3_yz], trans_axis, (1.0, 0.0, 0.0), "00", 1, color_hex="#15803d", spacing_note="T16@150 Top Trans", sub_tag="TOP_MAT"))
+    # Ref Mark 1 (Top Trans `D3`): 96mm downturn hooks at outer cantilever faces (`y = ±(half_W - cov - 8)`)
+    d3_base_yz = make_cambered_deck_transverse_bar_yz(g.half_W, g.half_CW, lambda y: g.z_deck_top(y) - 48.0, cov, d_d3)
+    d3_yz = [(d3_base_yz[0][0], d3_base_yz[0][1] - 96.0)] + d3_base_yz + [(d3_base_yz[-1][0], d3_base_yz[-1][1] - 96.0)]
 
-    # NJ Crash Barriers (`BARRIER`) — Perpendicular CB1 loops (foot at z_soff+110 clears D1/D2/D4/D5!) + skew-trimmed CB2!
+    # Ref Mark 2 (Bot Trans `D1`): 96mm upturn hooks cleanly nested 20mm horizontally INSIDE D3 downturn!
+    d1_base_yz = make_cambered_deck_transverse_bar_yz(g.half_W - 20.0, g.half_CW, lambda y: g.z_deck_soff(y) + 48.0, cov, d_d1)
+    d1_yz = [(d1_base_yz[0][0], d1_base_yz[0][1] + 96.0)] + d1_base_yz + [(d1_base_yz[-1][0], d1_base_yz[-1][1] + 96.0)]
+
+    for dx in dk_xs:
+        bars.append(RebarBar3D("D1", "DECK", "deck_bot_t", d_d1, [(g.shear_x(dx, y), y, z) for y, z in d1_yz], trans_axis, (1.0, 0.0, 0.0), "21", 1, color_hex="#16a34a", spacing_note="T16@150 Bot Trans (Mk2)", sub_tag="BOT_MAT"))
+        bars.append(RebarBar3D("D3", "DECK", "deck_top_t", d_d3, [(g.shear_x(dx, y), y, z) for y, z in d3_yz], trans_axis, (1.0, 0.0, 0.0), "21", 1, color_hex="#15803d", spacing_note="T16@150 Top Trans (Mk1)", sub_tag="TOP_MAT"))
+
+    # 2. Expansion-Joint End Edge Strengthening Transverse Bars (`DE1` = Ref Mark 10 Top 2-T16, `DE2` = Ref Mark 11 Bot 2-T16!)
+    de_avoid = list(deck_forbid_xs) + list(dk_xs)
+    de_xs: list[float] = []
+    for x_cand in (dk_x_min + 12.0, dk_x_min + 110.0, g.L_girder - dk_x_min - 110.0, g.L_girder - dk_x_min - 12.0):
+        xn = _nudge_clear(x_cand, de_avoid + de_xs, dk_clr, dk_x_min, g.L_girder - dk_x_min)
+        if all(abs(xn - f) >= dk_clr - 1.5 for f in de_avoid + de_xs):
+            de_xs.append(xn)
+    for dx in de_xs:
+        bars.append(RebarBar3D("DE1", "DECK", "deck_end_edge", d_de, [(g.shear_x(dx, y), y, z) for y, z in d3_yz], trans_axis, (1.0, 0.0, 0.0), "21", 1, color_hex="#059669", spacing_note="2-T16 Exp-Jt Top (Mk10)", sub_tag="TOP_MAT"))
+        bars.append(RebarBar3D("DE2", "DECK", "deck_end_edge", d_de, [(g.shear_x(dx, y), y, z) for y, z in d1_yz], trans_axis, (1.0, 0.0, 0.0), "21", 1, color_hex="#0d9488", spacing_note="2-T16 Exp-Jt Bot (Mk11)", sub_tag="BOT_MAT"))
+
+    # 3. Girder Top-Haunch V-Bars (`DH1` = Ref Mark 6 `T10@200`, SECTION B-B) & Longitudinal Haunch Bars (`DH2` = Ref Mark 3!)
+    # Placed strictly along the mid-span haunch splay zone (`x_flare_end + 80 .. L - x_flare_end - 80`) dodging S2, D1/D3 & diaphragms!
+    dh_avoid = list(deck_forbid_xs) + list(dk_xs) + list(de_xs) + list(diaph_avoid_s2)
+    dh_clr = round(24.0 / sk_c, 1)
+    dh_xs: list[float] = []
+    for x in compute_zone_stations([(x_flare_end + 90.0, g.L_girder - x_flare_end - 90.0, 200.0)]):
+        xn = _nudge_clear(x, dh_avoid + dh_xs, dh_clr, x_flare_end + 70.0, g.L_girder - x_flare_end - 70.0)
+        if all(abs(xn - f) >= dh_clr - 1.5 for f in dh_avoid + dh_xs):
+            dh_xs.append(xn)
+
+    # Exact V-bar slope matching Ref `SECTION B-B` (`Mark 6`): apex at `(yc, z_soff - hh_top + 48)`, climbing diagonally
+    # through the haunch splay right up to `z_deck_top - 82` (cleanly below D4 top-long & D3 top-trans!)
+    dh_y_half = 0.5 * g.b_web + g.hw_top + 95.0
+    dh1_d2_cross_ys: list[float] = []
+    dh2_long_pts_by_girder: list[tuple[float, float]] = []
+    for yc in g.girder_ys:
+        z_apex = g.z_deck_soff(yc) - g.hh_top + 48.0
+        y_l_tip, y_r_tip = yc - dh_y_half, yc + dh_y_half
+        z_l_tip = g.z_deck_top(y_l_tip) - 82.0
+        z_r_tip = g.z_deck_top(y_r_tip) - 82.0
+        # Compute exact Y where DH1 diagonal leg crosses D2 bottom-long level (`z_soff + 64`) so D2 nudges cleanly clear!
+        for yt, zt in ((y_l_tip, z_l_tip), (y_r_tip, z_r_tip)):
+            z_d2_est = g.z_deck_soff(0.5 * (yc + yt)) + 64.0
+            if zt > z_apex + 10.0:
+                t_c = (z_d2_est - z_apex) / (zt - z_apex)
+                if 0.0 <= t_c <= 1.0:
+                    dh1_d2_cross_ys.append(yc + t_c * (yt - yc))
+        for dx in dh_xs:
+            pts_v = [
+                (g.shear_x(dx, y_l_tip), y_l_tip, z_l_tip),
+                (g.shear_x(dx, yc), yc, z_apex),
+                (g.shear_x(dx, y_r_tip), y_r_tip, z_r_tip),
+            ]
+            bars.append(RebarBar3D(
+                "DH1", "DECK", "deck_haunch_v", d_dh, pts_v, trans_axis, (1.0, 0.0, 0.0), "99", 2,
+                color_hex="#0284c7", spacing_note="T10@200 Haunch V-Bar (Mk6)", sub_tag="BOT_MAT",
+            ))
+        # Ref Mark 3 (`DH2` — Longitudinal Haunch Bars, 2 pairs/girder seated strictly +24mm above DH1 diagonal slope,
+        # outside S2 web stirrup legs, with lower bar below D1 [z_soff+29] and upper bar between D2 & D4 [z_soff+112]!)
+        for side_s in (-1.0, +1.0):
+            for frac in (0.38, 0.78):
+                yh = yc + side_s * (frac * dh_y_half)
+                zt_side = z_l_tip if side_s < 0 else z_r_tip
+                zh_v = z_apex + frac * (zt_side - z_apex)
+                zh_cand = zh_v + 24.0
+                dh2_long_pts_by_girder.append((yh, zh_cand))
+
+    for yh, zh in dh2_long_pts_by_girder:
+        bars.append(RebarBar3D(
+            "DH2", "DECK", "deck_haunch_l", d_dh,
+            [(g.shear_x(x_flare_end + 50.0, yh), yh, zh), (g.shear_x(g.L_girder - x_flare_end - 50.0, yh), yh, zh)],
+            (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "00", 2,
+            color_hex="#0369a1", spacing_note="4-T10/Girder Haunch (Mk3)", sub_tag="BOT_MAT",
+        ))
+
+    # 4. NJ Crash Barriers (`BARRIER` — Ref Mark 15 `CB1` Deep-Anchored Closed Foot + Ref Mark 14 `12-13 x T12` `CB2`!)
     z_deck_seat = g.z_deck_top(g.half_W)
-    z_cb_foot = g.z_deck_soff(g.half_W) + 110.0
+    z_cb_foot = g.z_deck_soff(g.half_W) + 86.0  # Deep deck anchorage strictly ABOVE D1 (56) & DF2 (74) -> 0 clash!
     z_d3_edge = g.z_deck_top(g.half_W) - 48.0
     cb_leg_ys: list[float] = []
     cb_loops_by_side: list[tuple[str, float, list[tuple[float, float]], list[tuple[float, float]]]] = []
     cb_half_span_y = 0.0
     cb_leg_dys: list[float] = []
     for side_lbl, sgn in (("LEFT", -1.0), ("RIGHT", +1.0)):
-        cb1_yz, cb2_pts_yz = make_nj_barrier_loop_yz(g.nj_barrier_profile_yz(sgn), sgn, z_deck_seat, z_cb_foot, cov, d_cb1, 170.0)
-        # Exact mathematical Y-intersections of CB1 vertical legs with D3 deck top transverse level!
+        cb1_yz, cb2_pts_yz = make_nj_barrier_loop_yz(
+            g.nj_barrier_profile_yz(sgn), sgn, z_deck_seat, z_cb_foot, cov, d_cb1, 170.0,
+            d_cb_long=d_cb2, closed_deck_foot=True,
+        )
         leg_ys_exact: list[float] = []
         for k_i in range(len(cb1_yz) - 1):
             y0, z0 = cb1_yz[k_i]
@@ -590,7 +689,7 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
                 t_c = (z_d3_edge - z0) / (z1 - z0)
                 leg_ys_exact.append(y0 + t_c * (y1 - y0))
         if len(leg_ys_exact) < 2:
-            leg_ys_exact = [cb1_yz[1][0], cb1_yz[-2][0]]
+            leg_ys_exact = [cb1_yz[2][0], cb1_yz[-2][0]]
         cb_leg_ys.extend(leg_ys_exact)
         y_mid_cb = 0.5 * (min(leg_ys_exact) + max(leg_ys_exact))
         cb_half_span_y = max(cb_half_span_y, max(abs(p[0] - y_mid_cb) for p in cb1_yz))
@@ -598,9 +697,8 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
             cb_leg_dys.append(ly_ex - y_mid_cb)
         cb_loops_by_side.append((side_lbl, y_mid_cb, cb1_yz, cb2_pts_yz))
 
-    # Avoid D1/D3 transverse bars at the EXACT vertical leg offsets of BOTH left & right CB1 loops!
     forbid_cb_x: list[float] = []
-    for dx in dk_xs:
+    for dx in dk_xs + de_xs:
         for dy_c in cb_leg_dys:
             forbid_cb_x.append(dx + dy_c * sk_t)
     cb_clr = round(21.0 / sk_c, 1)
@@ -615,48 +713,59 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
     for side_lbl, y_mid_cb, cb1_yz, cb2_pts_yz in cb_loops_by_side:
         for cx_loc in cb_xs:
             cx = g.shear_x(cx_loc, y_mid_cb)
-            bars.append(RebarBar3D("CB1", "BARRIER", "cb_loop", d_cb1, [(cx, y, z) for y, z in cb1_yz], (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), "99", 1, is_stirrup=True, color_hex="#db2777", spacing_note="T12@150 NJ Loop", sub_tag=side_lbl))
+            bars.append(RebarBar3D("CB1", "BARRIER", "cb_loop", d_cb1, [(cx, y, z) for y, z in cb1_yz], (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), "99", 1, is_stirrup=True, color_hex="#db2777", spacing_note="T12@150 NJ Loop (Mk15)", sub_tag=side_lbl))
         for ly, lz in cb2_pts_yz:
-            bars.append(RebarBar3D("CB2", "BARRIER", "cb_long", d_cb2, [(g.shear_x(x_end_clear_l, ly), ly, lz), (g.shear_x(g.L_girder - x_end_clear_l, ly), ly, lz)], (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "00", 2, color_hex="#be185d", spacing_note="T10 NJ Long", sub_tag=side_lbl))
+            bars.append(RebarBar3D("CB2", "BARRIER", "cb_long", d_cb2, [(g.shear_x(x_end_clear_l, ly), ly, lz), (g.shear_x(g.L_girder - x_end_clear_l, ly), ly, lz)], (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "00", 2, color_hex="#be185d", spacing_note="T12 NJ Long (Mk14)", sub_tag=side_lbl))
 
-    # Deck Longitudinal Mats (`D2` Bot Long dodges stirrup legs + CB1; `D4` Top Long sits ABOVE stirrups so ONLY dodges CB1!)
-    forbid_d2_y = sorted(girder_stirrup_leg_ys + cb_leg_ys)
-    forbid_d4_y = sorted(cb_leg_ys)
+    # 5. Cantilever Heavy Edge Fascia Longitudinals (`DF1` = Ref Mark 7 `3-T16` Top w/ 70mm end downturns, `DF2` = Ref Mark 7a `3-T16` Bot!)
+    df_ys_all: list[float] = []
+    for sgn in (-1.0, +1.0):
+        # 3 bars clustered across the 500mm crash barrier zone, strictly dodging CB1 vertical legs!
+        raw_df = [sgn * (g.half_W - 105.0), sgn * (g.half_W - 250.0), sgn * (g.half_W - 395.0)]
+        for yf_raw in raw_df:
+            yf = _nudge_clear(yf_raw, cb_leg_ys, 22.0, -g.half_W + 75.0, g.half_W - 75.0)
+            df_ys_all.append(yf)
+            z_df1 = g.z_deck_top(yf) - 67.0
+            z_df2 = g.z_deck_soff(yf) + 66.0
+            # Ref Mark 7 (`DF1`): Top 3-T16 with 70mm downturn hooks at both expansion joint ends!
+            pts_df1 = [
+                (g.shear_x(x_end_clear_l, yf), yf, z_df1 - 70.0),
+                (g.shear_x(x_end_clear_l, yf), yf, z_df1),
+                (g.shear_x(g.L_girder - x_end_clear_l, yf), yf, z_df1),
+                (g.shear_x(g.L_girder - x_end_clear_l, yf), yf, z_df1 - 70.0),
+            ]
+            bars.append(RebarBar3D("DF1", "DECK", "deck_fascia_t", d_df, pts_df1, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "21", 2, color_hex="#dc2626", spacing_note="3-T16/Side Top Fascia (Mk7)", sub_tag="TOP_MAT"))
+            # Ref Mark 7a (`DF2`): Bot 3-T16 straight under crash barrier!
+            pts_df2 = [(g.shear_x(x_end_clear_l, yf), yf, z_df2), (g.shear_x(g.L_girder - x_end_clear_l, yf), yf, z_df2)]
+            bars.append(RebarBar3D("DF2", "DECK", "deck_fascia_b", d_df, pts_df2, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "00", 2, color_hex="#ea580c", spacing_note="3-T16/Side Bot Fascia (Mk7a)", sub_tag="BOT_MAT"))
+
+    # 6. Deck Longitudinal Distribution Mats (`D2` = Ref Mark 5 Bot Long, `D4` = Ref Mark 4 Top Long w/ 70mm end downturns!)
+    # Strictly inside carriageway (outside DF1/DF2 fascia zone) & dodging stirrup legs, CB1 legs, and DH1/DH2 haunch bars!
+    forbid_d2_y = sorted(girder_stirrup_leg_ys + cb_leg_ys + df_ys_all + dh1_d2_cross_ys + [p[0] for p in dh2_long_pts_by_girder])
+    forbid_d4_y = sorted(cb_leg_ys + df_ys_all)
     dk_bot_ys: list[float] = []
     dk_top_ys: list[float] = []
-    yv = -g.half_W + 90.0
-    while yv <= g.half_W - 90.0 + 1.0:
-        yn_bot = _nudge_clear(yv, forbid_d2_y, 15.0, -g.half_W + 65.0, g.half_W - 65.0)
-        if all(abs(yn_bot - f) >= 14.5 for f in forbid_d2_y) and (not dk_bot_ys or abs(yn_bot - dk_bot_ys[-1]) >= 30.0):
+    yv = -g.half_W + g.cb_base + 50.0
+    while yv <= g.half_W - g.cb_base - 50.0 + 1.0:
+        yn_bot = _nudge_clear(yv, forbid_d2_y, 18.0, -g.half_W + g.cb_base + 20.0, g.half_W - g.cb_base - 20.0)
+        if all(abs(yn_bot - f) >= 16.5 for f in forbid_d2_y) and (not dk_bot_ys or abs(yn_bot - dk_bot_ys[-1]) >= 32.0):
             dk_bot_ys.append(yn_bot)
-        yn_top = _nudge_clear(yv, forbid_d4_y, 15.0, -g.half_W + 65.0, g.half_W - 65.0)
-        if all(abs(yn_top - f) >= 14.5 for f in forbid_d4_y) and (not dk_top_ys or abs(yn_top - dk_top_ys[-1]) >= 30.0):
+        yn_top = _nudge_clear(yv, forbid_d4_y, 18.0, -g.half_W + g.cb_base + 20.0, g.half_W - g.cb_base - 20.0)
+        if all(abs(yn_top - f) >= 16.5 for f in forbid_d4_y) and (not dk_top_ys or abs(yn_top - dk_top_ys[-1]) >= 32.0):
             dk_top_ys.append(yn_top)
         yv += 200.0
     for y_pos in dk_bot_ys:
-        z_d2 = g.z_deck_soff(y_pos) + 64.0
-        bars.append(RebarBar3D("D2", "DECK", "deck_bot_l", d_d2, [(g.shear_x(x_end_clear_l, y_pos), y_pos, z_d2), (g.shear_x(g.L_girder - x_end_clear_l, y_pos), y_pos, z_d2)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "00", 2, color_hex="#22c55e", spacing_note="T12@200 Bot Long", sub_tag="BOT_MAT"))
+        z_d2 = g.z_deck_soff(y_pos) + 65.0
+        bars.append(RebarBar3D("D2", "DECK", "deck_bot_l", d_d2, [(g.shear_x(x_end_clear_l, y_pos), y_pos, z_d2), (g.shear_x(g.L_girder - x_end_clear_l, y_pos), y_pos, z_d2)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "00", 2, color_hex="#22c55e", spacing_note="T12@200 Bot Long (Mk5)", sub_tag="BOT_MAT"))
     for y_pos in dk_top_ys:
-        z_d4 = g.z_deck_top(y_pos) - 64.0
-        bars.append(RebarBar3D("D4", "DECK", "deck_top_l", d_d4, [(g.shear_x(x_end_clear_l, y_pos), y_pos, z_d4), (g.shear_x(g.L_girder - x_end_clear_l, y_pos), y_pos, z_d4)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "00", 2, color_hex="#4ade80", spacing_note="T12@200 Top Long", sub_tag="TOP_MAT"))
-
-    # Edge U-Bars (`D5` — parallel to skew, dodging D1/D3 & exact vertical leg crossings of CB1!)
-    forbid_d5_x: list[float] = list(dk_xs)
-    for cx_loc in cb_xs:
-        for dy_c in cb_leg_dys:
-            forbid_d5_x.append(cx_loc - dy_c * sk_t)
-    d5_clr = round(19.0 / sk_c, 1)
-    d5_xs: list[float] = []
-    for x in compute_zone_stations([(max(130.0, dk_x_min + 20.0), g.L_girder - max(130.0, dk_x_min + 20.0), 200.0)]):
-        xn = _nudge_clear(x, forbid_d5_x, d5_clr, dk_x_min, g.L_girder - dk_x_min)
-        if all(abs(xn - f) >= d5_clr - 1.5 for f in forbid_d5_x) and (not d5_xs or abs(xn - d5_xs[-1]) >= 28.0):
-            d5_xs.append(xn)
-    for sgn in (-1.0, +1.0):
-        y_ou, y_iu = sgn * (g.half_W - cov - 0.5 * d_d5), sgn * (g.half_W - 420.0)
-        z_bu, z_tu = g.z_deck_soff(g.half_W) + 84.0, g.z_deck_soff(g.half_W) + 140.0
-        for ux in d5_xs:
-            pts_u = [(g.shear_x(ux, y_iu), y_iu, z_bu), (g.shear_x(ux, y_ou), y_ou, z_bu), (g.shear_x(ux, y_ou), y_ou, z_tu), (g.shear_x(ux, y_iu), y_iu, z_tu)]
-            bars.append(RebarBar3D("D5", "DECK", "deck_u", d_d5, pts_u, trans_axis, (1.0, 0.0, 0.0), "21", 3, color_hex="#10b981", spacing_note="T12@200 Edge U-Bar", sub_tag="TOP_MAT"))
+        z_d4 = g.z_deck_top(y_pos) - 65.0
+        pts_d4 = [
+            (g.shear_x(x_end_clear_l, y_pos), y_pos, z_d4 - 70.0),
+            (g.shear_x(x_end_clear_l, y_pos), y_pos, z_d4),
+            (g.shear_x(g.L_girder - x_end_clear_l, y_pos), y_pos, z_d4),
+            (g.shear_x(g.L_girder - x_end_clear_l, y_pos), y_pos, z_d4 - 70.0),
+        ]
+        bars.append(RebarBar3D("D4", "DECK", "deck_top_l", d_d4, pts_d4, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "21", 2, color_hex="#4ade80", spacing_note="T12@200 Top Long (Mk4)", sub_tag="TOP_MAT"))
 
     groups_meta = [
         RebarGroupMeta3D("G1", "GIRDER", d_g1, f"{n_l1}-T25 FULL BOT MAIN", (1, 0, 0), (0, 1, 0)),
@@ -666,13 +775,19 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
         RebarGroupMeta3D("S1", "GIRDER", d_stir, "T10@150 END STIRRUP", (0, 0, 1), (1, 0, 0), is_stirrup=True),
         RebarGroupMeta3D("S2", "GIRDER", d_stir, "T10@200 WEB STIRRUP", (0, 0, 1), (1, 0, 0), is_stirrup=True),
         RebarGroupMeta3D("S2B", "GIRDER", d_stir, "T10@200 BULB LINK", (0, 0, 1), (1, 0, 0), is_stirrup=True),
-        RebarGroupMeta3D("D1", "DECK", d_d1, "T16@150 DECK BOT TRANS", trans_axis, (1, 0, 0)),
-        RebarGroupMeta3D("D2", "DECK", d_d2, "T12@200 DECK BOT LONG", (1, 0, 0), (0, 1, 0)),
-        RebarGroupMeta3D("D3", "DECK", d_d3, "T16@150 DECK TOP TRANS", trans_axis, (1, 0, 0)),
-        RebarGroupMeta3D("D4", "DECK", d_d4, "T12@200 DECK TOP LONG", (1, 0, 0), (0, 1, 0)),
-        RebarGroupMeta3D("D5", "DECK", d_d5, "T12@200 EDGE U-BAR", trans_axis, (1, 0, 0)),
-        RebarGroupMeta3D("CB1", "BARRIER", d_cb1, "T12@150 NJ LOOP (40mm COVER)", (0, 0, 1), (1, 0, 0), is_stirrup=True),
-        RebarGroupMeta3D("CB2", "BARRIER", d_cb2, "T10 NJ LONG INSIDE CB1", (1, 0, 0), (0, 0, 1)),
+        RebarGroupMeta3D("GM1", "GIRDER", d_gm, "T10 2-LAYER BEARING MESH", (0, 1, 0), (1, 0, 0)),
+        RebarGroupMeta3D("D1", "DECK", d_d1, "T16@150 DECK BOT TRANS (MK2)", trans_axis, (1, 0, 0)),
+        RebarGroupMeta3D("D2", "DECK", d_d2, "T12@200 DECK BOT LONG (MK5)", (1, 0, 0), (0, 1, 0)),
+        RebarGroupMeta3D("D3", "DECK", d_d3, "T16@150 DECK TOP TRANS (MK1)", trans_axis, (1, 0, 0)),
+        RebarGroupMeta3D("D4", "DECK", d_d4, "T12@200 DECK TOP LONG (MK4)", (1, 0, 0), (0, 1, 0)),
+        RebarGroupMeta3D("DH1", "DECK", d_dh, "T10@200 HAUNCH V-BAR (MK6)", trans_axis, (1, 0, 0)),
+        RebarGroupMeta3D("DH2", "DECK", d_dh, "4-T10/GIRDER HAUNCH (MK3)", (1, 0, 0), (0, 1, 0)),
+        RebarGroupMeta3D("DF1", "DECK", d_df, "3-T16 TOP FASCIA (MK7)", (1, 0, 0), (0, 1, 0)),
+        RebarGroupMeta3D("DF2", "DECK", d_df, "3-T16 BOT FASCIA (MK7A)", (1, 0, 0), (0, 1, 0)),
+        RebarGroupMeta3D("DE1", "DECK", d_de, "2-T16 EXP-JT TOP (MK10)", trans_axis, (1, 0, 0)),
+        RebarGroupMeta3D("DE2", "DECK", d_de, "2-T16 EXP-JT BOT (MK11)", trans_axis, (1, 0, 0)),
+        RebarGroupMeta3D("CB1", "BARRIER", d_cb1, "T12@150 NJ LOOP (MK15)", (0, 0, 1), (1, 0, 0), is_stirrup=True),
+        RebarGroupMeta3D("CB2", "BARRIER", d_cb2, "T12 NJ LONG (MK14)", (1, 0, 0), (0, 0, 1)),
         RebarGroupMeta3D("CG1", "DIAPHRAGM", d_cg1, "T20 DIAPH BOT", trans_axis, (1, 0, 0)),
         RebarGroupMeta3D("CG2", "DIAPHRAGM", d_cg2, "T16 DIAPH TOP", trans_axis, (1, 0, 0)),
         RebarGroupMeta3D("CG3", "DIAPHRAGM", d_cg3, "T10@200 DIAPH STIRRUP", (0, 0, 1), trans_axis, is_stirrup=True),

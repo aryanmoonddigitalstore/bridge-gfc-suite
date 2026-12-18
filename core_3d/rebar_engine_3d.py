@@ -329,8 +329,11 @@ def make_nj_barrier_loop_yz(
     clear_cover_mm: float,
     dia_mm: int,
     foot_hook_len_mm: float = 170.0,
+    *,
+    d_cb_long: int = 12,
+    closed_deck_foot: bool = True,
 ) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
-    """Derives NJ Crash Barrier anchor loop (`CB1`) & longitudinal bars (`CB2`) directly by Shapely inward offset!"""
+    """Derives NJ Crash Barrier anchor loop (`CB1`, Ref `Mark 15`) & perimeter longitudinals (`CB2`, Ref `Mark 14`) via Shapely inward offset!"""
     r_loop_off = clear_cover_mm + 0.5 * dia_mm
     inner_poly = offset_polygon_inward(nj_concrete_poly_yz, r_loop_off)
     min_z = min(p[1] for p in inner_poly)
@@ -361,23 +364,32 @@ def make_nj_barrier_loop_yz(
 
     y_out, y_in = p_bot_outer[0], p_bot_inner[0]
     inward_dir = -side_sign
-    loop_raw = (
-        [(y_out + inward_dir * foot_hook_len_mm, z_foot_anchor), (y_out, z_foot_anchor)]
-        + upper_chain[1:-1]
-        + [(y_in, z_foot_anchor), (y_in + inward_dir * foot_hook_len_mm, z_foot_anchor)]
-    )
+    if closed_deck_foot:
+        # Matches `006 Deck Slab` Mark 15 (`sub05_R2C1`): outer leg goes deep to deck bottom mat,
+        # runs horizontally across full barrier base inside deck slab, with crisp 45° closing return!
+        y_close = y_in - inward_dir * 26.0
+        loop_raw = (
+            [(y_close - inward_dir * 48.0, z_foot_anchor + 40.0), (y_close, z_foot_anchor), (y_out, z_foot_anchor)]
+            + upper_chain[1:-1]
+            + [(y_in, z_foot_anchor + 18.0), (y_in + inward_dir * 55.0, z_foot_anchor + 18.0)]
+        )
+    else:
+        loop_raw = (
+            [(y_out + inward_dir * foot_hook_len_mm, z_foot_anchor), (y_out, z_foot_anchor)]
+            + upper_chain[1:-1]
+            + [(y_in, z_foot_anchor), (y_in + inward_dir * foot_hook_len_mm, z_foot_anchor)]
+        )
     loop_filleted = fillet_polygon_2d(loop_raw, mandrel_bend_radius(dia_mm), closed=False, arc_segs=4)
 
-    d_cb_long = 10
-    r_long_off = clear_cover_mm + dia_mm + 0.5 * d_cb_long + 2.0
+    r_long_off = clear_cover_mm + dia_mm + 0.5 * d_cb_long + 3.0
     long_poly = offset_polygon_inward(nj_concrete_poly_yz, r_long_off)
     long_pts: list[tuple[float, float]] = []
     for k in range(len(long_poly)):
         a, b = long_poly[k], long_poly[(k + 1) % len(long_poly)]
         long_pts.append(a)
         seg_l = math.hypot(b[0] - a[0], b[1] - a[1])
-        if seg_l > 260.0:
-            n_sub = max(2, int(round(seg_l / 220.0)))
+        if seg_l > 210.0:
+            n_sub = max(2, int(round(seg_l / 185.0)))
             for m in range(1, n_sub):
                 t = m / n_sub
                 long_pts.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
