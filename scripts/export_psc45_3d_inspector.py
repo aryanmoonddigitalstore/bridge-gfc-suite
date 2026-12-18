@@ -816,35 +816,36 @@ VIEWER_HTML = r"""<!DOCTYPE html>
     const band = v2State.band;
     const fullProj = v2State.fullProj;
 
-    // 1. CONCRETE 2D OUTLINE (DIRECTLY SLICED OR PROJECTED FROM 3D MESHES!)
+    // 1. CONCRETE 2D OUTLINE (DIRECTLY SLICED OR CLEAN FEATURE-EDGE PROJECTED FROM 3D MESHES!)
     const visSolidComp = new Set(solidMeshes.filter(s => s.mesh.visible).map(s => s.component_id));
     const concSegs = []; // [u1, v1, u2, v2] collected for 100% live geometry-driven Auto-Dimensions!
     ctx2d.strokeStyle = "#0f172a";
-    ctx2d.lineWidth = fullProj ? 1.0 : 2.0;
+    ctx2d.lineWidth = fullProj ? 1.25 : 2.0;
     ctx2d.beginPath();
-    activeModel.solids.forEach(s => {
-      if (!visSolidComp.has(s.component_id)) return;
-      const vs = s.verts, ix = s.idx;
-      if (fullProj) {
-        const seen = new Set();
-        for (let t = 0; t < ix.length; t += 3) {
-          const i0 = ix[t] * 3, i1 = ix[t + 1] * 3, i2 = ix[t + 2] * 3;
-          const pairs = [[i0, i1], [i1, i2], [i2, i0]];
-          for (let p = 0; p < 3; p++) {
-            const a = pairs[p][0], b = pairs[p][1];
-            const u1 = _getUV(axis, vs[a], vs[a + 1], vs[a + 2]);
-            const u2 = _getUV(axis, vs[b], vs[b + 1], vs[b + 2]);
-            const k = `${Math.round(u1[0]*100)},${Math.round(u1[1]*100)}_${Math.round(u2[0]*100)},${Math.round(u2[1]*100)}`;
-            if (seen.has(k)) continue;
-            seen.add(k);
-            if (Math.hypot(u1[0] - u2[0], u1[1] - u2[1]) > 0.08) {
-              ctx2d.moveTo(toSX(u1[0]), toSY(u1[1]));
-              ctx2d.lineTo(toSX(u2[0]), toSY(u2[1]));
-              concSegs.push([u1[0], u1[1], u2[0], u2[1]]);
-            }
-          }
+    if (fullProj) {
+      // Use Three.js `EdgesGeometry(geo, 22°)` real feature/crease edges -> ZERO coplanar triangle diagonals (`X`)!
+      const seen = new Set();
+      edgeLines.forEach(el => {
+        if (!visSolidComp.has(el.component_id)) return;
+        const posArr = el.line.geometry.attributes.position.array;
+        for (let i = 0; i < posArr.length; i += 6) {
+          const u1 = _getUV(axis, posArr[i], posArr[i + 1], posArr[i + 2]);
+          const u2 = _getUV(axis, posArr[i + 3], posArr[i + 4], posArr[i + 5]);
+          if (Math.hypot(u2[0] - u1[0], u2[1] - u1[1]) < 0.005) continue;
+          const a = `${Math.round(u1[0]*200)},${Math.round(u1[1]*200)}`;
+          const b = `${Math.round(u2[0]*200)},${Math.round(u2[1]*200)}`;
+          const k = a < b ? `${a}_${b}` : `${b}_${a}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          ctx2d.moveTo(toSX(u1[0]), toSY(u1[1]));
+          ctx2d.lineTo(toSX(u2[0]), toSY(u2[1]));
+          concSegs.push([u1[0], u1[1], u2[0], u2[1]]);
         }
-      } else {
+      });
+    } else {
+      activeModel.solids.forEach(s => {
+        if (!visSolidComp.has(s.component_id)) return;
+        const vs = s.verts, ix = s.idx;
         for (let t = 0; t < ix.length; t += 3) {
           const i0 = ix[t] * 3, i1 = ix[t + 1] * 3, i2 = ix[t + 2] * 3;
           const seg = _sliceTriangleAgainstPlane(
@@ -859,8 +860,8 @@ VIEWER_HTML = r"""<!DOCTYPE html>
             concSegs.push(seg);
           }
         }
-      }
-    });
+      });
+    }
     ctx2d.stroke();
 
     // 2. REBAR 2D PROJECTION + CUT DOTS (DIRECTLY FROM LIVE 3D REBAR SEGMENTS!)
