@@ -367,11 +367,12 @@ def build_psc45_lgirder() -> BridgeAssembly3D:
     for yv in (-380.0, -240.0, +240.0, +380.0):
         bars.append(RebarBar3D("b1", "PSC_GIRDER", "10-T12 Top Flange Long (Bot Row)", 12, [(60.0, yv, z_tf_b + 16.0), (L_GIRDER - 60.0, yv, z_tf_b + 16.0)], (1, 0, 0), (0, 1, 0), "00", spacing_note="10-T12 Top Flange"))
 
-    # 8. `c1` (2×5-T10 Top Splay Longitudinal Bars — 5 each side, full girder length `Section A-A..D-D`!)
+    # 8. `c1` (2×5-T10 Top Splay Longitudinal Bars — 5 each side strictly along sloped haunch inside 40mm cover!)
     for sgn in (-1.0, +1.0):
         for k in range(5):
-            yv = sgn * (0.5 * B_WEB + 45.0 + k * 68.0)
-            zv = D_GIRDER - T_TOP - H_TOP_SPLAY + 30.0 + k * 14.0
+            t_sp = k / 4.0
+            yv = sgn * (0.5 * B_WEB + 25.0 + t_sp * (0.5 * B_TOP - cov - 22.0 - (0.5 * B_WEB + 25.0)))
+            zv = (D_GIRDER - T_TOP - H_TOP_SPLAY + cov + 10.0) + t_sp * (H_TOP_SPLAY - 10.0)
             bars.append(RebarBar3D("c1", "PSC_GIRDER", "2x5-T10 Top Splay Long", 10, [(60.0, yv, zv), (L_GIRDER - 60.0, yv, zv)], (1, 0, 0), (0, 1, 0), "00", spacing_note="2x5-T10 Top Splay"))
 
     # 9. `g1` (6-T16 Bottom Soffit Longitudinal Bars)

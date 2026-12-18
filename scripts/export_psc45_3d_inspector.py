@@ -873,6 +873,28 @@ VIEWER_HTML = r"""<!DOCTYPE html>
       ctx2d.beginPath();
       const dotsThis = [];
 
+      // Nearest-Station Rule for 2D Cross-Sections (!fullProj):
+      // Prevent stacking 2-3 neighboring stirrup stations (@100 c/c) inside the slice band (which causes triple ghost
+      // lines in tapered zones like Section B-B!). Find the SINGLE nearest station `bestC` per bar mark and draw
+      // ONLY bars belonging to that station (`|midC - bestC| <= 0.025m`, preserving multi-loop bars like 4L `a3`!).
+      let bestInPlaneC = null;
+      if (!fullProj) {
+        let bestDist = band + 1e-6;
+        for (let i = 0; i < segs.length; i += 6) {
+          const x1 = segs[i], y1 = segs[i + 1], z1 = segs[i + 2];
+          const x2 = segs[i + 3], y2 = segs[i + 4], z2 = segs[i + 5];
+          const c1 = _getC(axis, x1, y1, z1), c2 = _getC(axis, x2, y2, z2);
+          const uv1 = _getUV(axis, x1, y1, z1), uv2 = _getUV(axis, x2, y2, z2);
+          const uvLen = Math.hypot(uv2[0] - uv1[0], uv2[1] - uv1[1]);
+          const cLen = Math.abs(c2 - c1);
+          if (uvLen > 0.005 && cLen <= uvLen * 0.5) {
+            const midC = 0.5 * (c1 + c2);
+            const dd = Math.abs(midC - pos);
+            if (dd < bestDist) { bestDist = dd; bestInPlaneC = midC; }
+          }
+        }
+      }
+
       for (let i = 0; i < segs.length; i += 6) {
         const x1 = segs[i], y1 = segs[i + 1], z1 = segs[i + 2];
         const x2 = segs[i + 3], y2 = segs[i + 4], z2 = segs[i + 5];
@@ -896,9 +918,9 @@ VIEWER_HTML = r"""<!DOCTYPE html>
               continue;
             }
           }
-          // Case B: In-plane bar within slice band -> POLYLINE!
+          // Case B: In-plane bar ONLY at the single nearest station `bestInPlaneC` (±22 mm tolerance for multi-leg/alternate layers)!
           const midC = 0.5 * (c1 + c2);
-          if (Math.abs(midC - pos) <= band && uvLen > 0.005) {
+          if (bestInPlaneC !== null && Math.abs(midC - bestInPlaneC) <= 0.022 && uvLen > 0.005) {
             const sx1 = toSX(uv1[0]), sy1 = toSY(uv1[1]), sx2 = toSX(uv2[0]), sy2 = toSY(uv2[1]);
             ctx2d.moveTo(sx1, sy1);
             ctx2d.lineTo(sx2, sy2);
