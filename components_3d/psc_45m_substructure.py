@@ -156,11 +156,11 @@ def _build_abutment_solids(x_origin: float = 0.0, mirror_x: bool = False) -> lis
     for yc, hp in zip(GIRDER_YS, (350.0, 425.0, 350.0)):
         ped_solids.append(_box_loc(620.0 - 450.0, yc - 450.0, Z_CAP_TOP, 900.0, 900.0, hp))
 
-    # 8. Longitudinal Seismic Stoppers (`520×750`, 2 nos between girders at Y = ±1500, X = 970..1490, h = 550)
-    #    + Transverse Seismic Stoppers (`800×700`, 2 nos at outer edges Y = ±3850, X = 170..970, h = 550)
+    # 8. Longitudinal Seismic Stoppers (`520×750×1200 MIN`, 2 nos between girders at Y = ±1500, X = 970..1490 flush on Dirt Wall)
+    #    + Transverse Seismic Stoppers (`800×700×550`, 2 nos at outer edges Y = ±3820, X = 170..970)
     stop_solids = []
     for y_ls in (-1500.0, +1500.0):
-        stop_solids.append(_box_loc(970.0, y_ls - 375.0, Z_CAP_TOP, 520.0, 750.0, 550.0))
+        stop_solids.append(_box_loc(970.0, y_ls - 375.0, Z_CAP_TOP, 520.0, 750.0, 1200.0))
     for y_ts in (-3820.0, +3820.0):
         stop_solids.append(_box_loc(170.0, y_ts - 350.0, Z_CAP_TOP, 800.0, 700.0, 550.0))
 
@@ -423,15 +423,15 @@ def build_psc45_abutment_raft() -> BridgeAssembly3D:
         for xt in (340.0, 570.0, 800.0):
             bars.append(RebarBar3D("Ts4", "SEISMIC_STOPPER", "3-T16 Trans Stopper Top Tie", 16, [(xt, y_ts - 280.0, Z_CAP_TOP + 465.0), (xt, y_ts + 280.0, Z_CAP_TOP + 465.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="3-T16 Ts4"))
 
-    # Longitudinal Seismic Stoppers (`Ls1, Ls2, Ls3, Ls4` at Y = ±1500, X = 970..1490) + `m2` Jacking Mesh!
+    # Longitudinal Seismic Stoppers (`Ls1, Ls2, Ls3, Ls4` at Y = ±1500, X = 970..1490, H = 1200mm) + `m2` Jacking Mesh!
     for y_ls in (-1500.0, +1500.0):
         for k in range(5):
             yl = y_ls - 290.0 + k * 145.0
             # Back leg bends inward at Z_CAP_TOP - 320 (65mm clear above beveled cap underside -> 0 B-Rep protrusion!)
-            bars.append(RebarBar3D("Ls1", "SEISMIC_STOPPER", "9-T20 Long Stopper Main U (Anchored in Cap)", 20, [(1020.0, yl, Z_CAP_TOP - 420.0), (1020.0, yl, Z_CAP_TOP + 490.0), (1440.0, yl, Z_CAP_TOP + 490.0), (1440.0, yl, Z_CAP_TOP - 320.0), (1200.0, yl, Z_CAP_TOP - 320.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="9-T20 Long Stop"))
+            bars.append(RebarBar3D("Ls1", "SEISMIC_STOPPER", "9-T20 Long Stopper Main U (Anchored in Cap)", 20, [(1020.0, yl, Z_CAP_TOP - 420.0), (1020.0, yl, Z_CAP_TOP + 1140.0), (1440.0, yl, Z_CAP_TOP + 1140.0), (1440.0, yl, Z_CAP_TOP - 320.0), (1200.0, yl, Z_CAP_TOP - 320.0)], (0, 0, 1), (0, 1, 0), "21", spacing_note="9-T20 Long Stop"))
         for xl in (1100.0, 1360.0):
-            bars.append(RebarBar3D("Ls2", "SEISMIC_STOPPER", "2-T16 Long Stopper Top Bar", 16, [(xl, y_ls - 300.0, Z_CAP_TOP + 465.0), (xl, y_ls + 300.0, Z_CAP_TOP + 465.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="2-T16 Ls2"))
-        for z_s in (Z_CAP_TOP + 120.0, Z_CAP_TOP + 270.0, Z_CAP_TOP + 420.0):
+            bars.append(RebarBar3D("Ls2", "SEISMIC_STOPPER", "2-T16 Long Stopper Top Bar", 16, [(xl, y_ls - 300.0, Z_CAP_TOP + 1115.0), (xl, y_ls + 300.0, Z_CAP_TOP + 1115.0)], (0, 1, 0), (1, 0, 0), "00", spacing_note="2-T16 Ls2"))
+        for z_s in [float(z) for z in range(int(Z_CAP_TOP + 120), int(Z_CAP_TOP + 1080), 150)]:
             pts_o = make_single_poly_rect_stirrup_135(1010.0, y_ls - 315.0, 440.0, 630.0, 10, hook_corner="TL")
             bars.append(RebarBar3D("Ls3", "SEISMIC_STOPPER", "2L-T10@150 Long Stopper Outer Stirrup", 10, [(x, y, z_s) for x, y in pts_o], (1, 0, 0), (0, 0, 1), "51", is_stirrup=True, spacing_note="2L-T10@150 Ls3"))
             pts_i = make_single_poly_rect_stirrup_135(1030.0, y_ls - 150.0, 400.0, 300.0, 10, hook_corner="TR")

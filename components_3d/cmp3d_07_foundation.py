@@ -65,12 +65,15 @@ DEFAULT_CMP3D_07_SPEC: dict[str, Any] = {
     "pile_embed_mm": 75.0,
     "pile_show_len_mm": 3200.0,         # Modeled depth below cap for crisp 2D views
     "pile_total_len_mm": 16000.0,       # Design pile length
+    "split_cap": False,                 # Split Twin Pile Cap (`50mm` gap, 0 tie-beam) when n_piles_trans >= 4
+    "split_gap_mm": 50.0,
     # Mode B: Tapered Open Footing
     "ftg_width_x_mm": 6200.0,
     "ftg_length_y_mm": 11500.0,
     "ftg_edge_h_mm": 600.0,
     "ftg_root_h_mm": 1350.0,
     "stem_base_x_mm": 1200.0,
+    "footing_collar_mm": 150.0,         # Set 0.0 for 0mm collar (`01_PSC_GAD_Sub` Open Raft)
     # Common
     "pcc_thk_mm": 150.0,
     "clear_cover_mm": 75.0,             # IRC:78 Foundation exposure = 75 mm
@@ -122,10 +125,21 @@ class FoundationGeom:
         self.cap_h = float(spec["cap_depth_mm"])
         self.embed = float(spec["pile_embed_mm"])
         self.pile_show = float(spec["pile_show_len_mm"])
+        self.split_cap = bool(spec.get("split_cap", False)) and (self.nt >= 4)
+        self.split_gap = max(40.0, float(spec.get("split_gap_mm", 50.0)))
         self.cap_bx = (self.nl - 1) * self.pitch + self.dp + 2.0 * self.ovh
-        self.cap_ly = (self.nt - 1) * self.pitch + self.dp + 2.0 * self.ovh
         self.pile_xs = [(-0.5 * (self.nl - 1) + i) * self.pitch for i in range(self.nl)]
-        self.pile_ys = [(-0.5 * (self.nt - 1) + j) * self.pitch for j in range(self.nt)]
+        if self.split_cap:
+            nt_half = self.nt // 2
+            half_ly = (nt_half - 1) * self.pitch + self.dp + 2.0 * self.ovh
+            c_offs = [-(0.5 * half_ly + 0.5 * self.split_gap), +(0.5 * half_ly + 0.5 * self.split_gap)]
+            self.split_halves: list[tuple[float, float, float]] = [(yc, yc - 0.5 * half_ly, yc + 0.5 * half_ly) for yc in c_offs]
+            self.cap_ly = 2.0 * half_ly + self.split_gap
+            self.pile_ys = [yc + (-0.5 * (nt_half - 1) + j) * self.pitch for yc in c_offs for j in range(nt_half)]
+        else:
+            self.cap_ly = (self.nt - 1) * self.pitch + self.dp + 2.0 * self.ovh
+            self.split_halves = [(0.0, -0.5 * self.cap_ly, +0.5 * self.cap_ly)]
+            self.pile_ys = [(-0.5 * (self.nt - 1) + j) * self.pitch for j in range(self.nt)]
 
         # Open footing geometry
         self.ftg_bx = float(spec["ftg_width_x_mm"])
@@ -133,15 +147,16 @@ class FoundationGeom:
         self.h_edge = float(spec["ftg_edge_h_mm"])
         self.h_root = float(spec["ftg_root_h_mm"])
         self.stem_bx = float(spec["stem_base_x_mm"])
+        self.collar = max(0.0, float(spec.get("footing_collar_mm", 150.0)))
 
     def open_ftg_profile_xz(self) -> list[tuple[float, float]]:
         hx = 0.5 * self.ftg_bx
-        hs = 0.5 * self.stem_bx + 150.0
+        hs = 0.5 * self.stem_bx + self.collar
         return [(-hx, 0.0), (+hx, 0.0), (+hx, self.h_edge), (+hs, self.h_root), (-hs, self.h_root), (-hx, self.h_edge)]
 
     def z_open_top_at_x(self, x: float) -> float:
         hx = 0.5 * self.ftg_bx
-        hs = 0.5 * self.stem_bx + 150.0
+        hs = 0.5 * self.stem_bx + self.collar
         ax = abs(float(x))
         if ax <= hs:
             return self.h_root
@@ -159,14 +174,15 @@ def _verify_foundation_3d_qa(bars: list[RebarBar3D], g: FoundationGeom) -> dict[
     min_cov: dict[str, float] = {}
     if g.mode == "pile_cap":
         hx, hy = 0.5 * g.cap_bx, 0.5 * g.cap_ly
-        cap_xy = Polygon([(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)])
+        cap_polys = [Polygon([(-hx, hy0), (hx, hy0), (hx, hy1), (-hx, hy1)]) for _, hy0, hy1 in g.split_halves]
         pile_polys = [Point(px, py).buffer(0.5 * g.dp, resolution=24) for px in g.pile_xs for py in g.pile_ys]
         piles_u = unary_union(pile_polys)
         for b in bars:
             rad = 0.5 * b.dia_mm
             for x, y, z in b.pts_3d:
                 if z >= -1.0:
-                    cxy = (cap_xy.exterior.distance(Point(x, y)) - rad) if cap_xy.contains(Point(x, y)) else (-cap_xy.exterior.distance(Point(x, y)) - rad)
+                    pt = Point(x, y)
+                    cxy = max((p.exterior.distance(pt) - rad) if p.contains(pt) else (-p.exterior.distance(pt) - rad) for p in cap_polys)
                     cz = min(z - 0.0, g.cap_h - z) - rad if b.component_id == "PILE_CAP" else (g.cap_h - z - rad)
                     eff = min(cxy, cz)
                 else:
@@ -263,7 +279,9 @@ def build_cmp3d_07_foundation(spec: dict[str, Any] | None = None, *, run_qa: boo
 
     if g.mode == "pile_cap":
         hx, hy = 0.5 * g.cap_bx, 0.5 * g.cap_ly
-        solids.append(ConcreteSolid3D("Pile_Cap_RCC_M35", "PILE_CAP", _extrude_xz([(-hx, 0.0), (hx, 0.0), (hx, g.cap_h), (-hx, g.cap_h)], -hy, +hy), "#94a3b8", True))
+        for hi, (_, hy_lo, hy_hi) in enumerate(g.split_halves):
+            cap_nm = f"Split_Pile_Cap_{'L' if hi == 0 else 'R'}_M35" if g.split_cap else "Pile_Cap_RCC_M35"
+            solids.append(ConcreteSolid3D(cap_nm, "PILE_CAP", _extrude_xz([(-hx, 0.0), (hx, 0.0), (hx, g.cap_h), (-hx, g.cap_h)], hy_lo, hy_hi), "#94a3b8", True))
         solids.append(ConcreteSolid3D("PCC_M15_Leveling_Course", "PCC", _extrude_xz([(-hx - 150.0, -g.pcc_thk), (hx + 150.0, -g.pcc_thk), (hx + 150.0, 0.0), (-hx - 150.0, 0.0)], -hy - 150.0, +hy + 150.0), "#cbd5e1", False))
         for il, px in enumerate(g.pile_xs):
             for it, py in enumerate(g.pile_ys):
@@ -273,38 +291,41 @@ def build_cmp3d_07_foundation(spec: dict[str, Any] | None = None, *, run_qa: boo
         d_fc3, d_fc4, d_fc5 = 16, 16, 16
         d_pl1, d_pl2 = 25, 10
 
-        # Bottom 2-Way U-Grid (`FC1` along X, `FC2` along Y strictly ABOVE FC1!)
         z_fc1 = cov + 0.5 * d_fc1 + 2.0
         z_fc2 = z_fc1 + 0.5 * (d_fc1 + d_fc2) + 6.0
         z_fc3 = g.cap_h - cov - 0.5 * d_fc3 - 2.0
         z_fc4 = z_fc3 - 0.5 * (d_fc3 + d_fc4) - 6.0
         x_u0, x_u1 = -hx + cov + 0.5 * d_fc1 + 25.0, +hx - cov - 0.5 * d_fc1 - 25.0
-        y_u0, y_u1 = -hy + cov + 0.5 * d_fc2 + 25.0, +hy - cov - 0.5 * d_fc2 - 25.0
         hook_h = min(420.0, 0.35 * g.cap_h)
 
         sp_x = max(125.0, min(200.0, round(1000.0 / max(5, int(bot_x_sz["nos_total"])) / 25.0) * 25.0))
         sp_y = max(125.0, min(200.0, round(1000.0 / max(5, int(bot_y_sz["nos_total"])) / 25.0) * 25.0))
-        fc1_ys = compute_zone_stations([(y_u0 + 40.0, y_u1 - 40.0, sp_x)])
         fc2_xs = compute_zone_stations([(x_u0 + 40.0, x_u1 - 40.0, sp_y)])
-        for fy in fc1_ys:
-            bars.append(RebarBar3D("FC1", "PILE_CAP", "cap_bot", d_fc1, [(x_u0, fy, z_fc1 + hook_h), (x_u0, fy, z_fc1), (x_u1, fy, z_fc1), (x_u1, fy, z_fc1 + hook_h)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "21", 2, color_hex="#dc2626", spacing_note=f"T{d_fc1}@{int(sp_x)} Bot X", sub_tag="BOT_MAT"))
-        for fx in fc2_xs:
-            bars.append(RebarBar3D("FC2", "PILE_CAP", "cap_bot", d_fc2, [(fx, y_u0, z_fc2 + hook_h), (fx, y_u0, z_fc2), (fx, y_u1, z_fc2), (fx, y_u1, z_fc2 + hook_h)], (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "21", 2, color_hex="#ea580c", spacing_note=f"T{d_fc2}@{int(sp_y)} Bot Y", sub_tag="BOT_MAT"))
-
-        # Top 2-Way Mat (`FC3` along X, `FC4` along Y strictly BELOW FC3!)
-        fc3_ys = compute_zone_stations([(y_u0 + 55.0, y_u1 - 55.0, 200.0)])
         fc4_xs = compute_zone_stations([(x_u0 + 55.0, x_u1 - 55.0, 200.0)])
-        for fy in fc3_ys:
-            bars.append(RebarBar3D("FC3", "PILE_CAP", "cap_top", d_fc3, [(x_u0 + 25.0, fy, z_fc3 - hook_h), (x_u0 + 25.0, fy, z_fc3), (x_u1 - 25.0, fy, z_fc3), (x_u1 - 25.0, fy, z_fc3 - hook_h)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "21", 2, color_hex="#2563eb", spacing_note="T16@200 Top X", sub_tag="TOP_MAT"))
-        for fx in fc4_xs:
-            bars.append(RebarBar3D("FC4", "PILE_CAP", "cap_top", d_fc4, [(fx, y_u0 + 25.0, z_fc4 - hook_h), (fx, y_u0 + 25.0, z_fc4), (fx, y_u1 - 25.0, z_fc4), (fx, y_u1 - 25.0, z_fc4 - hook_h)], (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "21", 2, color_hex="#0284c7", spacing_note="T16@200 Top Y", sub_tag="TOP_MAT"))
-
-        # Perimeter Side-Face Lacing (`FC5` strictly outside U-hook vertical legs -> ZERO clash!)
         x_sf = hx - cov - 0.5 * d_fc5 - 2.0
-        y_sf = hy - cov - 0.5 * d_fc5 - 2.0
-        for sz in compute_zone_stations([(z_fc2 + 240.0, z_fc4 - 240.0, 250.0)]):
-            pts_l = [(-x_sf, -y_sf, sz), (x_sf, -y_sf, sz), (x_sf, y_sf, sz), (-x_sf, y_sf, sz), (-x_sf, -y_sf, sz)]
-            bars.append(RebarBar3D("FC5", "PILE_CAP", "cap_side", d_fc5, pts_l, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "51", 1, color_hex="#7c3aed", spacing_note="T16@250 Cap Side Face", sub_tag="TOP_MAT"))
+        all_fc1_ys: list[float] = []
+
+        for _, hy_lo, hy_hi in g.split_halves:
+            y_u0 = hy_lo + cov + 0.5 * d_fc2 + 25.0
+            y_u1 = hy_hi - cov - 0.5 * d_fc2 - 25.0
+            fc1_ys = compute_zone_stations([(y_u0 + 40.0, y_u1 - 40.0, sp_x)])
+            all_fc1_ys.extend(fc1_ys)
+            for fy in fc1_ys:
+                bars.append(RebarBar3D("FC1", "PILE_CAP", "cap_bot", d_fc1, [(x_u0, fy, z_fc1 + hook_h), (x_u0, fy, z_fc1), (x_u1, fy, z_fc1), (x_u1, fy, z_fc1 + hook_h)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "21", 2, color_hex="#dc2626", spacing_note=f"T{d_fc1}@{int(sp_x)} Bot X", sub_tag="BOT_MAT"))
+            for fx in fc2_xs:
+                bars.append(RebarBar3D("FC2", "PILE_CAP", "cap_bot", d_fc2, [(fx, y_u0, z_fc2 + hook_h), (fx, y_u0, z_fc2), (fx, y_u1, z_fc2), (fx, y_u1, z_fc2 + hook_h)], (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "21", 2, color_hex="#ea580c", spacing_note=f"T{d_fc2}@{int(sp_y)} Bot Y", sub_tag="BOT_MAT"))
+
+            fc3_ys = compute_zone_stations([(y_u0 + 55.0, y_u1 - 55.0, 200.0)])
+            for fy in fc3_ys:
+                bars.append(RebarBar3D("FC3", "PILE_CAP", "cap_top", d_fc3, [(x_u0 + 25.0, fy, z_fc3 - hook_h), (x_u0 + 25.0, fy, z_fc3), (x_u1 - 25.0, fy, z_fc3), (x_u1 - 25.0, fy, z_fc3 - hook_h)], (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), "21", 2, color_hex="#2563eb", spacing_note="T16@200 Top X", sub_tag="TOP_MAT"))
+            for fx in fc4_xs:
+                bars.append(RebarBar3D("FC4", "PILE_CAP", "cap_top", d_fc4, [(fx, y_u0 + 25.0, z_fc4 - hook_h), (fx, y_u0 + 25.0, z_fc4), (fx, y_u1 - 25.0, z_fc4), (fx, y_u1 - 25.0, z_fc4 - hook_h)], (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "21", 2, color_hex="#0284c7", spacing_note="T16@200 Top Y", sub_tag="TOP_MAT"))
+
+            y_sf0 = hy_lo + cov + 0.5 * d_fc5 + 2.0
+            y_sf1 = hy_hi - cov - 0.5 * d_fc5 - 2.0
+            for sz in compute_zone_stations([(z_fc2 + 240.0, z_fc4 - 240.0, 250.0)]):
+                pts_l = [(-x_sf, y_sf0, sz), (x_sf, y_sf0, sz), (x_sf, y_sf1, sz), (-x_sf, y_sf1, sz), (-x_sf, y_sf0, sz)]
+                bars.append(RebarBar3D("FC5", "PILE_CAP", "cap_side", d_fc5, pts_l, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "51", 1, color_hex="#7c3aed", spacing_note="T16@250 Cap Side Face", sub_tag="TOP_MAT"))
 
         # Bored Piles (`PL1` verticals rising 1000mm into cap w/ 90° inward bend + `PL2` 2-zone hoops — P02_V02!)
         r_hoop = 0.5 * g.dp - cov - 0.5 * d_pl2 - 2.0
@@ -322,7 +343,6 @@ def build_cmp3d_07_foundation(spec: dict[str, Any] | None = None, *, run_qa: boo
                 for k in range(12):
                     ang = 2.0 * math.pi * k / 12.0
                     bx, by = px + r_main * math.cos(ang), py + r_main * math.sin(ang)
-                    # Rotate smoothly around pile circle so PL1 strictly clears FC1/FC2 bottom grid, hoop hook & neighbors!
                     for step in range(0, 90):
                         found_ok = False
                         for sgn_a in ((1,) if step == 0 else (1, -1)):
@@ -332,7 +352,7 @@ def build_cmp3d_07_foundation(spec: dict[str, Any] | None = None, *, run_qa: boo
                                 continue
                             tx, ty = px + r_main * math.cos(a_t), py + r_main * math.sin(a_t)
                             if (
-                                all(abs(ty - fy) >= 32.0 for fy in fc1_ys)
+                                all(abs(ty - fy) >= 32.0 for fy in all_fc1_ys)
                                 and all(abs(tx - fx) >= 32.0 for fx in fc2_xs)
                                 and all(math.hypot(tx - qx, ty - qy) >= 44.0 for qx, qy in placed_pl)
                             ):
@@ -343,7 +363,6 @@ def build_cmp3d_07_foundation(spec: dict[str, Any] | None = None, *, run_qa: boo
                         if found_ok:
                             break
                     placed_pl.append((bx, by))
-                    # 90° inward bend at top inside pile cap!
                     in_x = bx - 220.0 * math.cos(ang)
                     in_y = by - 220.0 * math.sin(ang)
                     bars.append(RebarBar3D("PL1", "PILES", "pile_vert", d_pl1, [(bx, by, -g.pile_show + 90.0), (bx, by, z_pl1_top), (in_x, in_y, z_pl1_top)], (0.0, 0.0, 1.0), (0.0, 1.0, 0.0), "11", 2, color_hex="#15803d", spacing_note="12-T25/Pile Main", sub_tag=ptag))
@@ -360,7 +379,7 @@ def build_cmp3d_07_foundation(spec: dict[str, Any] | None = None, *, run_qa: boo
     else:
         # Mode B: Tapered Open Footing (Exact f1..f5, f7 from 01_Section_A-A.png!)
         hx, hy = 0.5 * g.ftg_bx, 0.5 * g.ftg_ly
-        hs = 0.5 * g.stem_bx + 150.0
+        hs = 0.5 * g.stem_bx + g.collar
         solids.append(ConcreteSolid3D("Open_Footing_Tapered_M35", "FOUNDATION", _extrude_xz(g.open_ftg_profile_xz(), -hy, +hy), "#94a3b8", True))
         solids.append(ConcreteSolid3D("PCC_M15_Leveling_Course", "PCC", _extrude_xz([(-hx - 150.0, -g.pcc_thk), (hx + 150.0, -g.pcc_thk), (hx + 150.0, 0.0), (-hx - 150.0, 0.0)], -hy - 150.0, +hy + 150.0), "#cbd5e1", False))
 

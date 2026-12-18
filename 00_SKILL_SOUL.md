@@ -70,3 +70,17 @@
 ## 2. सहयोग एवं निरंतर सुधार संस्कृति (`K-290 / K-307`)
 - **बेझिझक प्रश्न पूछें:** किसी भी नए इंजीनियरिंग या आर्किटेक्चर निर्णय पर कपिल सर से खुलकर पूछकर सर्वोत्तम नई सोच बनाएँ।
 - **Auto-Precaution Logging & GitHub Sync (`K-309`):** हर ऑडिट से मिली नई सावधानी को `precautions/*.md` में जोड़ें और सत्यापित अपग्रेड्स को `https://github.com/aryanmoonddigitalstore/bridge-gfc-suite` (Public) व `doforyouweb@gmail.com` Web Drive (`ZERO .zip files`) पर सिंक करें।
+
+---
+
+## 0C. 41-Sheet Vision Concrete & Bar Parity + AI-vs-Code Contract (`K-314`, 2026-12-18)
+
+1. **41-Sheet Ground-Truth Parity (`knowledge_base/COMPLETE_41SHEET_CONCRETE_AND_BAR_RESEARCH.md`):**
+   - **Precast & Cast-in-Situ RCC T/I-Girder:** दोनों में `625 mm` बॉटम बल्ब (`250+150`) + `1:6` लॉंगिट्यूडिनल फ़्लेयर होता है; Precast (`SH-01..04`) में `800×150` टॉप फ़्लैंज + `26°` स्क्यू पर **Square Girder Ends**, जबकि Cast-in-Situ (`SH-08..10`) में `300×150`/`150×75` टॉप हंच; Unidirectional `2.5%` क्रॉसफ़ॉल और `250 mm` मिनिमम डायफ़्राम क्लियरेंस।
+   - **PSC Superstructure (`02_PSC_Sup`, 75 Marks):** `D=2800 mm` तीन स्टेप्ड समान-गहराई गर्डर (`+75 mm` सेंटर), **0 PT हॉरिज़ॉन्टल प्लान स्प्ले** (`Z=±200 / 0`, `150 mm` इनवर्टेड-T पॉकेट तक फ़्लैट-पैराबोला-टैंजेंट), केवल `1` Int XG (`300 mm`, `0.50L`, `z_sof+250`), End XG `400 mm` (बिन कॉन्टिलीवर विंग व बिना नकली जैक ब्लॉक), `SP20 = 280 OD × 540 L` (9 टर्न `@60`), मार्क `5 = 2L-25Ø` बर्स्टिंग स्टिरप्स, तथा `c1/c1a, i1/i1a` स्लैब के अंदर टॉप हॉगिंग बार।
+   - **Composite Steel & Split Substructure (`04_Composite_Steel`, 15 Sheets):** लेवल स्टील टॉप फ़्लैंज पर ट्रेपेज़ॉइडल कंक्रीट हंच + बोल्टेड सॉलिड-वेब End XG (`±700` जैक स्टिफ़नर) + `50 mm EXP. GAP` स्वतंत्र **Split Pile Caps (ZERO टाई-बीम, NO टॉप चैंफ़र, `50 mm` एम्बेडमेंट, `100 mm` PCC)** + Wall Pier Cap **केवल X में टेपर** (`DSP1` फ़्लैट कैप + स्टेप्ड पेडेस्टल, `2000×1000` कंबाइंड पेडेस्टल, POT/PTFE पर ZERO स्टॉपर्स)।
+   - **Abutment & Open Raft (`01_PSC_GAD_Sub`, 56 Marks):** `40 mm` EJ, `100` वर्टिकल फ्रंट + `600×600` रियर-ओनली हांच, ट्रिम्ड `300×300` कॉर्बेल, बॉक्स-U फुल-डेप्थ स्लोप्ड-राफ़्ट रिटर्न वॉल (`300×300` हांच), `0 mm` कॉलर 2-वे राफ़्ट + `Ls1..Ls4` (`1200 mm` लॉन्ग स्टॉपर्स DW से फ़्लश)।
+2. **Explicit AI vs Deterministic Code Matrix (`knowledge_base/AI_VS_CODE_RESPONSIBILITY_MATRIX.md`):**
+   - **AI + Vision:** ब्रीफ़/PDF समझना, वेरिएंट/सॉकेट व निर्माण मोड चुनना, Stop-and-Ask गेट (`VARIANT_RECIPE_MISSING_STOP_AND_ASK`), और Gate-5 `300 DPI _WHITE.png` पिक्सल ऑडिट।
+   - **Deterministic Code:** IRC:6/112/78/22 FEA व 2-वे रीबार जांच (`POST /api/verify-3d-rebar`), OpenCASCADE B-Rep 3D सॉलिड + `.STEP`/`.OBJ`, Cover-Cage 3D रीबार व `IS:2502` BBS, `BRepClass3d` `0`-प्रोट्रूज़न + `cKDTree` `0`-क्लैश + `2D` टेक्स्ट कोलिजन `0` + शुद्ध `LWPOLYLINE` (`0` loose `LINE`s)।
+3. **अनिवार्य लिंक व अपग्रेड नियम:** सक्रिय निर्देशों के लिए [KAPIL_SIR_INSTRUCTIONS.md](file:///C:/Users/LAPTOP%20PC/.gemini/config/memory/KAPIL_SIR_INSTRUCTIONS.md), [COMPLETE_41SHEET_CONCRETE_AND_BAR_RESEARCH.md](file:///C:/Users/LAPTOP%20PC/.gemini/config/skills/bridge-gfc-suite/knowledge_base/COMPLETE_41SHEET_CONCRETE_AND_BAR_RESEARCH.md), व [AI_VS_CODE_RESPONSIBILITY_MATRIX.md](file:///C:/Users/LAPTOP%20PC/.gemini/config/skills/bridge-gfc-suite/knowledge_base/AI_VS_CODE_RESPONSIBILITY_MATRIX.md) का अनुसरण करें। (`design-line-smart-bridge-v2` ऐप हमेशा लोकल रहता है — केवल `bridge-gfc-suite` रिपो GitHub पर पुश करें)।

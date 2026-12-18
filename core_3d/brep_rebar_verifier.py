@@ -123,9 +123,25 @@ def compute_rebar_3d_feedback(
                     continue
                 seen_ids.add(idx_b)
                 area = math.pi * (b.dia_mm ** 2) / 4.0
-                z_avg = sum(p[2] for p in b.pts_3d) / len(b.pts_3d)
+                z_at_mid = b.pts_3d[0][2]
+                matched_seg = False
+                for si_seg in range(len(b.pts_3d) - 1):
+                    p0_s, p1_s = b.pts_3d[si_seg], b.pts_3d[si_seg + 1]
+                    x0_s, x1_s = p0_s[0], p1_s[0]
+                    if min(x0_s, x1_s) <= x_mid <= max(x0_s, x1_s):
+                        if abs(x1_s - x0_s) > 1e-3:
+                            t_seg = (x_mid - x0_s) / (x1_s - x0_s)
+                            z_at_mid = p0_s[2] + t_seg * (p1_s[2] - p0_s[2])
+                        else:
+                            z_at_mid = 0.5 * (p0_s[2] + p1_s[2])
+                        matched_seg = True
+                        break
+                if not matched_seg:
+                    # Closest vertex along X
+                    nearest_p = min(b.pts_3d, key=lambda pt: abs(pt[0] - x_mid))
+                    z_at_mid = nearest_p[2]
                 area_sum += area
-                area_z_sum += area * z_avg
+                area_z_sum += area * z_at_mid
                 rep_dia_bot = max(rep_dia_bot, int(b.dia_mm))
         if area_sum > 0.0:
             z_cent = area_z_sum / area_sum
@@ -161,7 +177,9 @@ def compute_rebar_3d_feedback(
 
     zone_checks: list[dict[str, Any]] = []
     pt_cables = [b for b in asm.bars if b.component_id in ("PT_TENDON", "PT_TENDONS")]
-    ap_mm2 = round(len(pt_cables) * 19 * 98.7, 1) if pt_cables else 0.0
+    strands_per_cable = float(spec.get("strands_per_cable") or dem.get("strands_per_cable") or 19.0)
+    strand_area_mm2 = float(spec.get("strand_area_mm2") or dem.get("strand_area_mm2") or 98.7)
+    ap_mm2 = round(len(pt_cables) * strands_per_cable * strand_area_mm2, 1) if pt_cables else 0.0
     if ast_bot_prov > 0.0:
         ast_req = float(dem.get("girder_bot_ast_req_mm2") or spec.get("ast_bot_req_mm2") or round(0.85 * ast_bot_prov, 1))
         mu_req = float(dem.get("design_Mu_kNm") or spec.get("design_Mu_kNm") or 0.0)

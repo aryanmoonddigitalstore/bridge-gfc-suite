@@ -1,0 +1,24 @@
+# AI_VS_CODE_RESPONSIBILITY_MATRIX.md — Explicit `AI vs Deterministic Code` Contract (`K-314`)
+
+> **Golden Rule (`K-314`):** `bridge-gfc-suite` (`v4.0/v5.0`) + `design-line-smart-bridge-v2` (`v9.0`) NEVER mix heuristic AI guessing with deterministic IRC math, OpenCASCADE geometry, or AutoCAD DXF drafting, and NEVER hardcode rigid brittle logic where AI orchestration is needed. Every task obeys this strict two-lane division:
+
+---
+
+## 1. Decision & Computation Matrix
+
+| Stage | **Owned by AI (LLM + Vision + Orchestrator)** | **Owned by Deterministic Code (App & Skill Engines)** |
+|---|---|---|
+| **1. Project Ingestion & Brief / PDF Interpretation** | Parse natural-language bridge briefs, client PDFs, IRC code queries, scanned GA sketches (via Vision), and map missing options or clarify ambiguities with the user. | JSON schema validation (`BridgeSpec`, `bridge_socket_graph.json`, `standard_cut_planes.json`), unit normalization, missing-field defaults (`_f()`), and ZIP extraction (`handover_adapter.py`). |
+| **2. Variant & Socket Selection** | Decide which named variant (`VAR_SUP_*`, `VAR_PIER_*`, `VAR_PCAP_*`, `VAR_FND_*`) and construction mode (`precast_composite` vs `cast_in_situ`, `two_way` vs `one_way_left/right` camber, `tall_pedestal` vs `stepped_cap`, `split` pile cap) fits the user brief / site geology. Enforce **Mandatory Stop-and-Ask Gate** if a requested variant lacks a Verified 3D Recipe (`variant_registry.py`). | Deterministic Plug-and-Socket resolution (`resolve_component_variant_ids()`, `resolve_socket_graph()`), unique-group sheet deduplication (`unique_groups` → `APPLICABLE FOR P1, P2 — 2 NOS.`), and Level-1 Readiness Gate (`D/C <= 1.0`). |
+| **3. Structural Analysis & Design (`design-line-smart-bridge-v2`)** | Diagnose structural FAILs (`D/C > 1.0`), propose concrete sizing or grade upgrades, interpret MIDAS Civil NX / Native FEA warnings. | 3D Matrix FEA solver (`standalone_irc_fea.py`), IRC:6 load combinations, IRC:112 / IRC:78 / IRC:22 ULS + SLS (`w_k` crack width, `B_eff`, `P-M-M` biaxial pier check), `steel_design_verifier.py` (`verify_3d_rebar_feedback`). |
+| **4. 3D Concrete & Structural Steel Modeling** | Visual comparison against consultant reference suites (`reference_hd_crops/`, 41 sheets), spotting shape discrepancies (e.g., X-vs-Y taper, stoppers ON/OFF, split pile-cap gap). | OpenCASCADE B-Rep 3D solid builder (`opencascade_bridge_3d.py v9.1` & `components_3d/*.py`) generating lossless `.STEP`, `.OBJ/.MTL`, and exact bounding boxes / volumes (`Bridge_3D_Elements_Shape_and_Size.json`). |
+| **5. 3D Rebar Cage Synthesis & Physical QA** | Author new component 3D rebar recipes in `components_3d/` using pixel-verified HD crops (`41` sheets, 4-part variable-linked bar rules), zero hallucinated bar marks/spacings. | `rebar_engine_3d.py` (`Shapely` inward cover polygon, single-polyline `135°` stirrups, continuous serpentine mesh, staggered laps) + `brep_rebar_verifier.py` (`BRepClass3d_SolidClassifier` **0-outside** + `cKDTree` **0-clash**) + parametric IRC:112 `0 DEFICIT` auto-sizing + `IS:2502` BBS CSV. |
+| **6. 2D Plane-Cut Slicing, Annotations & DXF/PDF Composition** | Choose supplementary diagnostic cut planes if unusual geometry occurs; arrange A1 multi-view storytelling layout when creating custom sheets; execute **Gate-5 Vision Audit (`300 DPI _WHITE.png`)** using `read_file` vision to catch overlapping bubbles, wrong hook directions, or missing bars. | `view_extractor_2d.py` (`CutPlaneSpec`, 3-tier visibility filter `rebar_visibility_rules.py`, nearest-station taper projection, `SP:34` `|<——●——>|` arrows w/ perp end ticks, `45°` dog-leg leaders, stadium pills, geometry auto-dims, 2D text-collision repulsion gate) + `sheet_composer_a1.py` (**`1:1 mm` pure `LWPOLYLINE`, `0` loose `LINE` entities**) + LibreCAD / `ezdxf` PDF/PNG renderer. |
+| **7. Closed-Loop Verification & Self-Evolution** | Review 2-way `rebar_3d_feedback.json` and visual crop audits; update `EXPERIENCE.md`, `KAPIL_SIR_INSTRUCTIONS.md`, `KB_INDEX.json`, and run `skill_evolver.py` when adding new verified packs (`PACK-05+`). | `POST /api/verify-3d-rebar` (re-checks real 3D `d_eff`, `Asv/s`, `Ap`, crack width `w_k`), automated pytest/stress suites, `skill_evolver.py health-check` (`"ok": true` gate). |
+
+---
+
+## 2. Hard Invariants (NEVER Violate)
+1. **AI NEVER manually types coordinates, BBS weights, or raw `.dxf` strings** — AI always calls `components_3d/`, `core_3d/`, and `scripts/` primitives with structured parameters.
+2. **Code NEVER guesses unbuilt structural variants** — unverified combinations always raise `VARIANT_RECIPE_MISSING_STOP_AND_ASK` so AI stops and asks Kapil sir before drafting.
+3. **App (`design-line-smart-bridge-v2`) stays strictly LOCAL ONLY** until Kapil sir explicitly orders deployment; **`bridge-gfc-suite`** is the portable version-controlled skill pushed cleanly to GitHub (`0` `__pycache__`, `0` secrets).

@@ -177,7 +177,7 @@ def _draw_a1_right_tower_dxf(
     tw = tx1 - tx0
     _dxf_rect(msp, INNER_X0, INNER_Y0, INNER_X1, INNER_Y1, "A1_BORDER")
     _dxf_rect(msp, INNER_X0 - 4.0, INNER_Y0 - 4.0, INNER_X1 + 4.0, INNER_Y1 + 4.0, "A1_GRID")
-    msp.add_line((tx0, INNER_Y0), (tx0, INNER_Y1), dxfattribs={"layer": "A1_BORDER"})
+    msp.add_lwpolyline([(tx0, INNER_Y0), (tx0, INNER_Y1)], dxfattribs={"layer": "A1_BORDER"})
 
     y_cur = INNER_Y1
 
@@ -279,9 +279,9 @@ def _draw_a1_right_tower_dxf(
 
     # 5. CONSULTANT TITLEBLOCK (Bottom 78 mm)
     _dxf_rect(msp, tx0, INNER_Y0, tx1, tb_top, "A1_BORDER")
-    msp.add_line((tx0, tb_top - 16.0), (tx1, tb_top - 16.0), dxfattribs={"layer": "A1_TABLE_LINE"})
-    msp.add_line((tx0, tb_top - 34.0), (tx1, tb_top - 34.0), dxfattribs={"layer": "A1_TABLE_LINE"})
-    msp.add_line((tx0, tb_top - 56.0), (tx1, tb_top - 56.0), dxfattribs={"layer": "A1_TABLE_LINE"})
+    msp.add_lwpolyline([(tx0, tb_top - 16.0), (tx1, tb_top - 16.0)], dxfattribs={"layer": "A1_TABLE_LINE"})
+    msp.add_lwpolyline([(tx0, tb_top - 34.0), (tx1, tb_top - 34.0)], dxfattribs={"layer": "A1_TABLE_LINE"})
+    msp.add_lwpolyline([(tx0, tb_top - 56.0), (tx1, tb_top - 56.0)], dxfattribs={"layer": "A1_TABLE_LINE"})
     _dxf_text(msp, tx0 + 3.0, tb_top - 5.5, "CLIENT:", 2.0, "A1_TEXT_DARK")
     _dxf_text(msp, tx0 + 3.0, tb_top - 11.5, client_name[:58], 2.5, "A1_TEXT_TITLE")
     _dxf_text(msp, tx0 + 3.0, tb_top - 21.0, "PROJECT:", 2.0, "A1_TEXT_DARK")
@@ -783,7 +783,7 @@ def compose_a1_gad_sheet(
     for wl_y in (hfl, lwl, bed):
         a = _map_pt(x_min_w + 1.0, wl_y, s_elev, x_min_w, x_max_w, y_min_w, y_max_w)
         b = _map_pt(x_max_w - 1.0, wl_y, s_elev, x_min_w, x_max_w, y_min_w, y_max_w)
-        msp.add_line(a, b, dxfattribs={"layer": "A1_GAD_WATER"})
+        msp.add_lwpolyline([a, b], dxfattribs={"layer": "A1_GAD_WATER"})
 
     # Import Cross-Section DXF into s_xsec slot if available
     if cross_section_dxf and Path(cross_section_dxf).exists():

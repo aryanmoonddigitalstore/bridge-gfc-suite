@@ -69,6 +69,7 @@ DEFAULT_CMP3D_01_SPEC: dict[str, Any] = {
     "deck_thk_mm": 220.0,
     "wearing_coat_mm": 65.0,
     "camber_pct": 2.5,
+    "camber_type": "two_way",           # "two_way" | "one_way_left" | "one_way_right"
     "b_end_mm": 550.0,
     "b_web_mm": 350.0,
     "b_bulb_mm": 550.0,
@@ -203,6 +204,7 @@ class TBeamSlabGeom:
         self.t_deck = float(spec["deck_thk_mm"])
         self.t_wc = float(spec["wearing_coat_mm"])
         self.camber = float(spec["camber_pct"]) / 100.0
+        self.camber_type = str(spec.get("camber_type") or "two_way").lower()
 
         self.b_end = float(spec["b_end_mm"])
         self.b_web = float(spec["b_web_mm"])
@@ -231,6 +233,11 @@ class TBeamSlabGeom:
         return float(x_loc) + float(y) * self.skew_tan
 
     def z_deck_top(self, y: float) -> float:
+        yc = max(-self.half_CW, min(self.half_CW, float(y)))
+        if self.camber_type == "one_way_left":
+            return self.D_crown - self.camber * (self.half_CW - yc)
+        if self.camber_type == "one_way_right":
+            return self.D_crown - self.camber * (self.half_CW + yc)
         return self.D_crown - self.camber * min(abs(float(y)), self.half_CW)
 
     def z_deck_soff(self, y: float) -> float:
@@ -265,7 +272,7 @@ class TBeamSlabGeom:
         ]
 
     def nj_barrier_profile_yz(self, side_sign: float) -> list[tuple[float, float]]:
-        z0 = self.z_deck_top(self.half_W)
+        z0 = self.z_deck_top(side_sign * self.half_W)
         y_out = side_sign * self.half_W
         y_in = side_sign * (self.half_W - self.cb_base)
         y_knee = y_in + side_sign * 175.0
@@ -458,10 +465,14 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
     # Dynamic IRC:112 Side-Face Skin Z-levels (<= 250 mm c/c, cleanly dodging diaphragm CG1 bottom & CG4 mid bars!)
     z_cg1_end = g.ed_bot_z + cov + d_cg3 + 0.5 * d_cg1 + 2.0
     z_cg1_mid = g.md_bot_z + cov + d_cg3 + 0.5 * d_cg1 + 2.0
-    z_soff_outer = min(g.z_deck_soff(g.girder_ys[0] - 0.5 * g.b_end), g.z_deck_soff(g.girder_ys[0] + 0.5 * g.b_end))
+    z_soff_outer = min(
+        g.z_deck_soff(yc + sgn * 0.5 * g.b_end)
+        for yc in (g.girder_ys[0], g.girder_ys[-1])
+        for sgn in (-1.0, +1.0)
+    )
     z_skin_lo = g.h_bulb + g.h_splay + 10.0
-    z_skin_hi = z_soff_outer - 140.0
-    if abs(g.D_crown - 1550.0) < 1.0 and abs(g.W - 12000.0) < 1.0:
+    z_skin_hi = z_soff_outer - max(140.0, g.hh_top + 40.0)
+    if g.camber_type == "two_way" and abs(g.D_crown - 1550.0) < 1.0 and abs(g.W - 12000.0) < 1.0:
         skin_zs = [360.0, 600.0, 840.0, 1070.0]
     else:
         n_sk = max(2, int(math.ceil((z_skin_hi - z_skin_lo) / 240.0)) + 1)
@@ -469,7 +480,7 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
         skin_zs = [_nudge_clear(sz, [z_cg1_end, z_cg1_mid], 28.0, z_skin_lo - 10.0, z_skin_hi + 10.0) for sz in raw_skin_zs]
 
     # Diaphragm mid-height side bar `CG4` Z-level: automatically kept >= 32 mm clear of every `skin_zs`!
-    z_cg2_ref = g.z_deck_soff(g.girder_ys[0]) - 68.0
+    z_cg2_ref = min(g.z_deck_soff(g.girder_ys[0]), g.z_deck_soff(g.girder_ys[-1])) - 68.0
     z_cg4_raw = 720.0 if (z_cg1_mid + 120.0 < 720.0 < z_cg2_ref - 120.0) else round(0.5 * (z_cg1_mid + z_cg2_ref), 1)
     z_cg4 = _nudge_clear(z_cg4_raw, skin_zs, 32.0, z_cg1_mid + 80.0, z_cg2_ref - 80.0)
 
@@ -669,14 +680,14 @@ def build_cmp3d_01_tbeam_slab(spec: dict[str, Any] | None = None, *, run_qa: boo
         ))
 
     # 4. NJ Crash Barriers (`BARRIER` — Ref Mark 15 `CB1` Deep-Anchored Closed Foot + Ref Mark 14 `12-13 x T12` `CB2`!)
-    z_deck_seat = g.z_deck_top(g.half_W)
-    z_cb_foot = g.z_deck_soff(g.half_W) + 86.0  # Deep deck anchorage strictly ABOVE D1 (56) & DF2 (74) -> 0 clash!
-    z_d3_edge = g.z_deck_top(g.half_W) - 48.0
     cb_leg_ys: list[float] = []
     cb_loops_by_side: list[tuple[str, float, list[tuple[float, float]], list[tuple[float, float]]]] = []
     cb_half_span_y = 0.0
     cb_leg_dys: list[float] = []
     for side_lbl, sgn in (("LEFT", -1.0), ("RIGHT", +1.0)):
+        z_deck_seat = g.z_deck_top(sgn * g.half_W)
+        z_cb_foot = g.z_deck_soff(sgn * g.half_W) + 86.0  # Deep deck anchorage strictly ABOVE D1 (56) & DF2 (74) -> 0 clash!
+        z_d3_edge = g.z_deck_top(sgn * g.half_W) - 48.0
         cb1_yz, cb2_pts_yz = make_nj_barrier_loop_yz(
             g.nj_barrier_profile_yz(sgn), sgn, z_deck_seat, z_cb_foot, cov, d_cb1, 170.0,
             d_cb_long=d_cb2, closed_deck_foot=True,

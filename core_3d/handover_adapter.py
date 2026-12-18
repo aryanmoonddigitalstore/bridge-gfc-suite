@@ -113,15 +113,19 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
     for si, L_m in enumerate(span_lens):
         gs = dict(g_spans[si]) if si < len(g_spans) else {}
         bt = str(gs.get("type") or (span_types[si] if si < len(span_types) else "TBEAM")).upper()
-        n_g = max(3, int(_f(gs.get("nG"), 4)))
+        n_g = max(1, int(_f(gs.get("nG"), 1 if bt in ("SLAB", "VSLAB", "BOX", "BOXB") else (3 if W_mm <= 9000.0 else 4))))
         D_mm = round(_f(gs.get("D_total_m"), max(1.15, L_m / 11.7)) * 1000.0, 1)
-        sp_mm = round(_f(gs.get("sp"), W_mm / 1000.0 / n_g) * 1000.0, 1)
-        # Extract governing Mu/Vu from App steel extents for this span!
+        gir_d_mm = round(_f(gs.get("girder_depth_m"), max(0.6, D_mm / 1000.0 - ds_mm / 1000.0 - wc_mm / 1000.0)) * 1000.0, 1)
+        sp_mm = round(_f(gs.get("sp"), W_mm / 1000.0 / max(1, n_g)) * 1000.0, 1)
+        # Prefer actual positive FEA Mu/Vu from App steel extents for this span
         sp_tag = f"SP{si+1}-"
         sp_exts = [e for e in extents if str(e.get("extent_id", "")).startswith(sp_tag)]
-        mu_kNm = max([_f(e.get("Mu_kNm")) for e in sp_exts] + [round(3100.0 * ((float(L_m) / 18.0) ** 1.85), 0)])
-        vu_kN = max([_f(e.get("Vu_kN")) for e in sp_exts] + [round(1080.0 * (float(L_m) / 18.0), 0)])
-        sig = (bt, round(float(L_m), 2), n_g, round(D_mm, 0))
+        mu_vals = [_f(e.get("Mu_kNm")) for e in sp_exts if _f(e.get("Mu_kNm")) > 0.0]
+        vu_vals = [_f(e.get("Vu_kN")) for e in sp_exts if _f(e.get("Vu_kN")) > 0.0]
+        mu_kNm = max(mu_vals) if mu_vals else round(3100.0 * ((float(L_m) / 18.0) ** 1.85), 0)
+        vu_kN = max(vu_vals) if vu_vals else round(1080.0 * (float(L_m) / 18.0), 0)
+        n_cells_sp = max(1, int(_f(gs.get("n_cells") or bs.get("n_cells") or (g3d.get("box_culvert_spec") or {}).get("n_cells"), max(2, len(span_lens) if bt == "BOXB" else 2))))
+        sig = (bt, round(float(L_m), 2), n_g, n_cells_sp if bt == "BOXB" else 0, round(D_mm, 0))
         sp_var_id = {
             "PSCI": "VAR_SUP_PSC_I_3ZONE", "PSC": "VAR_SUP_PSC_I_3ZONE",
             "TBEAM": "VAR_SUP_RCC_TBEAM", "RCC_TBEAM": "VAR_SUP_RCC_TBEAM",
@@ -137,16 +141,21 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
             "variant_id": sp_var_id,
             "span_cc_m": float(L_m),
             "skew_deg": skew_deg,
+            "overall_width_m": W_mm,
             "overall_width_mm": W_mm,
             "carriageway_mm": CW_mm,
             "n_girders": n_g,
+            "n_cells": n_cells_sp,
             "girder_spacing_mm": sp_mm,
             "depth_crown_mm": D_mm,
+            "girder_depth_mm": gir_d_mm,
             "deck_thk_mm": ds_mm,
             "wearing_coat_mm": wc_mm,
             "camber_pct": camber_pct,
+            "len_end_mm": round(_f(gs.get("end_block_len_m"), 2.30 if bt == "PSCI" else 1.40) * 1000.0, 1),
+            "len_flare_mm": round(_f(gs.get("flare_len_m"), 2.00 if bt == "PSCI" else 1.20) * 1000.0, 1),
             "b_web_mm": round(_f(gs.get("bw_m"), 0.30 if bt == "PSCI" else 0.35) * 1000.0, 1),
-            "b_bulb_mm": max(500.0, round(_f(gs.get("bulb_w_m"), 0.90 if bt == "PSCI" else 0.55) * 1000.0, 1)),
+            "b_bulb_mm": max(500.0, round(_f(gs.get("bulb_w_m"), 0.90 if bt == "PSCI" else 0.625) * 1000.0, 1)),
             "h_bulb_mm": round(_f(gs.get("bulb_h_m"), 0.25) * 1000.0, 1),
             "design_Mu_kNm": max(900.0, mu_kNm),
             "design_Vu_kN": max(450.0, vu_kN),
@@ -189,25 +198,44 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
         "include_return_walls": True,
     }
 
-    # 4. Foundation Spec (`3D-CMP-07`: Pile Cap OR Tapered Open Footing)
-    fnd_raw = dict((g_piers[0] if g_piers else ga).get("foundation") or {})
-    f_kind = str(fnd_raw.get("kind") or "pile").lower()
-    if "pile" in f_kind:
-        foundation_spec = {
-            "mode": "pile_cap",
-            "pile_dia_mm": round(_f(fnd_raw.get("Dp") or fnd_raw.get("pile_dia_m"), 1.2) * 1000.0, 1),
-            "n_piles_long": max(1, int(_f(fnd_raw.get("n_long"), 2))),
-            "n_piles_trans": max(2, int(_f(fnd_raw.get("n_trans"), 3))),
-            "cap_depth_mm": round(_f(fnd_raw.get("cap_h_m"), 1.5) * 1000.0, 1),
-            "pile_total_len_mm": round(_f(fnd_raw.get("pile_len_m"), 14.0) * 1000.0, 1),
-        }
-    else:
-        foundation_spec = {
+    # 4. Foundation Spec (`3D-CMP-07`: Pile Cap OR Tapered Open Footing) + Multi-Support Normalization
+    shp_cfg = dict(g3d.get("component_shapes") or {})
+
+    def _normalize_foundation_spec(f_raw: dict[str, Any], f_var: str = "", support_id: str = "", stem_bx_m: float = 1.2) -> dict[str, Any]:
+        fk = str(f_raw.get("kind") or ("pile" if "PILE" in f_var.upper() else ("open" if "OPEN" in f_var.upper() else "pile"))).lower()
+        pcc_mm = round(_f(f_raw.get("pcc_thk_m"), 0.10) * 1000.0, 1)
+        if "pile" in fk:
+            is_split = bool(f_raw.get("split_cap")) or ("SPLIT" in f_var.upper()) or (str(shp_cfg.get("pile_cap_variant") or "").lower() in ("split", "twin"))
+            return {
+                "support_id": support_id,
+                "variant_id": f_var or ("VAR_FND_PILECAP_SPLIT" if is_split else "VAR_FND_PILECAP_SINGLE"),
+                "mode": "pile_cap",
+                "pile_dia_mm": round(_f(f_raw.get("Dp") or f_raw.get("pile_dia_m"), 1.2) * 1000.0, 1),
+                "n_piles_long": max(1, int(_f(f_raw.get("n_long"), 2))),
+                "n_piles_trans": max(2, int(_f(f_raw.get("n_trans"), 4 if is_split else 3))),
+                "cap_depth_mm": round(_f(f_raw.get("cap_h_m"), 1.5) * 1000.0, 1),
+                "pile_total_len_mm": round(_f(f_raw.get("pile_len_m"), 14.0) * 1000.0, 1),
+                "pile_embed_mm": round(_f(f_raw.get("embed_m"), 0.075) * 1000.0, 1),
+                "pcc_thk_mm": pcc_mm,
+                "split_cap": is_split,
+                "split_gap_mm": round(_f(f_raw.get("split_gap_m"), 0.05) * 1000.0, 1),
+            }
+        root_h_mm = round(max(1.0, _f(f_raw.get("tc_m"), 1.35)) * 1000.0, 1)
+        return {
+            "support_id": support_id,
+            "variant_id": f_var or "VAR_FND_OPEN_RAFT_TAPERED",
             "mode": "open_footing",
-            "ftg_width_x_mm": round(max(4.8, _f(fnd_raw.get("B_m"), 6.0)) * 1000.0, 1),
-            "ftg_length_y_mm": round(max(W_mm / 1000.0, _f(fnd_raw.get("L_m"), W_mm / 1000.0)) * 1000.0, 1),
-            "ftg_root_h_mm": round(max(1.0, _f(fnd_raw.get("tc_m"), 1.35)) * 1000.0, 1),
+            "ftg_width_x_mm": round(max(4.8, _f(f_raw.get("B_m"), 6.0)) * 1000.0, 1),
+            "ftg_length_y_mm": round(max(W_mm / 1000.0, _f(f_raw.get("L_m"), W_mm / 1000.0)) * 1000.0, 1),
+            "ftg_root_h_mm": root_h_mm,
+            "ftg_edge_h_mm": round(max(450.0, root_h_mm * _f(shp_cfg.get("footing_edge_ratio"), 0.50)), 1),
+            "stem_base_x_mm": round(max(0.8, stem_bx_m) * 1000.0, 1),
+            "footing_collar_mm": round(max(0.0, _f(shp_cfg.get("footing_collar_mm"), 150.0)), 1),
+            "pcc_thk_mm": pcc_mm,
         }
+
+    fnd_raw = dict((g_piers[0] if g_piers else ga).get("foundation") or {})
+    foundation_spec: dict[str, Any] | None = _normalize_foundation_spec(fnd_raw, stem_bx_m=_f((g_piers[0] if g_piers else ga).get("col_dia_m") or ga.get("stem_thk_m"), 1.2))
 
     # 4B. Full Multi-Support Foundations, Piers, Abutments & Socket Graph Synthesis (v5.0 / K-313)
     socket_graph = dict(sock_raw or master.get("bridge_socket_graph") or {})
@@ -243,11 +271,25 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
     for sup in supports_all:
         fnd_d = dict(sup.get("foundation") or {})
         f_var = str((sup.get("variant_ids") or {}).get("foundation") or ("VAR_FND_PILECAP_SINGLE" if "pile" in str(fnd_d.get("kind") or "pile").lower() else "VAR_FND_OPEN_RAFT_TAPERED"))
-        fk_sig = f"{f_var}_{round(_f(fnd_d.get('B_m'), _f(fnd_d.get('Dp'), 1.2)), 2)}_{round(_f(fnd_d.get('pile_len_m'), _f(fnd_d.get('tc_m'), 1.5)), 2)}"
+        sup_geom = dict(sup.get("geometry") or {})
+        stem_bx = _f(sup_geom.get("col_dia_m") or sup_geom.get("stem_thk_m"), 1.2)
+        f_norm = _normalize_foundation_spec(fnd_d, f_var=f_var, support_id=str(sup.get("support_id") or ""), stem_bx_m=stem_bx)
+        fk_sig = (
+            f"{f_var}_{f_norm['mode']}_"
+            f"{f_norm.get('pile_dia_mm', f_norm.get('ftg_width_x_mm'))}_"
+            f"{f_norm.get('n_piles_trans', f_norm.get('ftg_root_h_mm'))}_"
+            f"{int(bool(f_norm.get('split_cap')))}"
+        )
         if fk_sig not in seen_fnd_keys:
             seen_fnd_keys.add(fk_sig)
-            foundations_all.append({"support_id": sup.get("support_id"), "variant_id": f_var, **fnd_d})
-    if not foundations_all:
+            foundations_all.append(f_norm)
+    is_boxb_integral = bool(super_specs) and all(s.get("bridge_type") == "BOXB" for s in super_specs) and not supports_all
+    if is_boxb_integral:
+        pier_spec = None
+        abutment_spec = None
+        foundation_spec = None
+        foundations_all = []
+    elif not foundations_all and foundation_spec:
         foundations_all.append(foundation_spec)
 
     return ParsedHandoverV4(

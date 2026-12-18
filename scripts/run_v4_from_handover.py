@@ -167,9 +167,11 @@ def run_v4_handover_pipeline(
             ast_bot_req = max([float(e.get("Ast_req") or 0.0) for e in sp_exts if "BOT" in str(e.get("zone_code", "")).upper() or "FLX" in str(e.get("extent_id", "")).upper()] + [0.0])
             asv_end_req = max([float(e.get("Asv_s_req_mm2_m") or 0.0) for e in sp_exts if "END" in str(e.get("zone_code", "")).upper() or "SUP" in str(e.get("zone_code", "")).upper()] + [0.0])
             asv_mid_req = max([float(e.get("Asv_s_req_mm2_m") or 0.0) for e in sp_exts if "MID" in str(e.get("zone_code", "")).upper()] + [0.0])
+            wc_mm = float(sp_spec.get("wearing_coat_mm", 65.0))
+            gir_d_fallback = max(1800.0, float(sp_spec.get("depth_crown_mm", 3095.0)) - float(sp_spec.get("deck_thk_mm", 230.0)) - wc_mm)
             ov_psc = {
                 "span_cc_m": sp_spec["span_cc_m"],
-                "girder_depth_mm": max(1800.0, float(sp_spec.get("depth_crown_mm", 3030.0)) - float(sp_spec.get("deck_thk_mm", 230.0)) - 95.0),
+                "girder_depth_mm": float(sp_spec.get("girder_depth_mm") or gir_d_fallback),
                 "deck_thk_mm": sp_spec.get("deck_thk_mm", 230.0),
                 "overall_width_mm": sp_spec.get("overall_width_mm", 8400.0),
                 "carriageway_mm": sp_spec.get("carriageway_mm", 7500.0),
@@ -199,7 +201,7 @@ def run_v4_handover_pipeline(
             man = run_cmp3d_03_suite(ov_st, out_dir / tag, dpi=dpi)
         elif bt in ("BOXB", "BOX", "BOX_CULVERT"):
             ov_bx = {
-                "n_cells": max(1, min(4, int(sp_spec.get("n_girders", 2)))),
+                "n_cells": max(1, min(4, int(sp_spec.get("n_cells") or max(1, int(sp_spec.get("n_girders", 3)) - 1)))),
                 "clear_span_mm": max(2000.0, float(sp_spec["span_cc_m"]) * 1000.0),
                 "barrel_length_mm": sp_spec.get("overall_width_mm", 12000.0),
             }
@@ -230,21 +232,30 @@ def run_v4_handover_pipeline(
             unified_bbs_rows.append({"module": "03_Abutment_Dirt_Corbel", **r})
         print(f"      03_Abutment_Dirt_Corbel: PASS={man_a['all_pass']} | Conc={man_a['total_concrete_m3']} m3 | Steel={man_a['total_steel_kg']} kg | Views={len(man_a['views'])}")
 
-    # D. Foundation (`3D-CMP-07`)
-    if parsed.foundation_spec:
-        man_f = run_cmp3d_07_suite(parsed.foundation_spec, out_dir / "04_Foundation", dpi=dpi)
-        comp_manifests["04_Foundation"] = man_f
+    # D. Foundation (`3D-CMP-07`) — iterates ALL unique foundations (supports mixed Open Raft + Split/Single Pile Cap!)
+    fnd_specs_run = list(parsed.foundations_all or ([parsed.foundation_spec] if parsed.foundation_spec else []))
+    for fi, f_spec in enumerate(fnd_specs_run):
+        f_tag = "04_Foundation" if len(fnd_specs_run) == 1 else f"04_Foundation_{f_spec.get('support_id') or f'F{fi+1}'}_{f_spec['mode']}"
+        clean_fspec = {k: v for k, v in f_spec.items() if k not in ("support_id", "variant_id")}
+        man_f = run_cmp3d_07_suite(clean_fspec, out_dir / f_tag, dpi=dpi)
+        comp_manifests[f_tag] = man_f
         all_pass = all_pass and bool(man_f["all_pass"])
         for r in man_f["bbs"]:
-            unified_bbs_rows.append({"module": "04_Foundation", **r})
-        print(f"      04_Foundation ({parsed.foundation_spec['mode']}): PASS={man_f['all_pass']} | Conc={man_f['total_concrete_m3']} m3 | Steel={man_f['total_steel_kg']} kg | Views={len(man_f['views'])}")
+            unified_bbs_rows.append({"module": f_tag, **r})
+        print(f"      {f_tag} ({f_spec['mode']}): PASS={man_f['all_pass']} | Conc={man_f['total_concrete_m3']} m3 | Steel={man_f['total_steel_kg']} kg | Views={len(man_f['views'])}")
 
     print("[3/4] Writing Unified Master IS:2502 BBS CSV & Volumetric BOQ Manifest...")
     bbs_csv = out_dir / "00_UNIFIED_IS2502_BBS.csv"
     if unified_bbs_rows:
-        cols = list(unified_bbs_rows[0].keys())
+        cols: list[str] = []
+        seen_c: set[str] = set()
+        for row_u in unified_bbs_rows:
+            for k in row_u.keys():
+                if k not in seen_c:
+                    seen_c.add(k)
+                    cols.append(k)
         with bbs_csv.open("w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=cols)
+            w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
             w.writeheader()
             w.writerows(unified_bbs_rows)
 

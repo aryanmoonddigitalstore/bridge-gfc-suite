@@ -111,16 +111,10 @@ VIEW_REBAR_POLICIES: dict[str, RebarVisibilityPolicy] = {
         interface_components=frozenset(),
         description="Cross-Girder/Diaphragm cross-section: ONLY Diaphragm steel PRIMARY.",
     ),
-    "PSC_CABLE_ELEV": RebarVisibilityPolicy(
-        view_role="PSC_CABLE_ELEV",
-        primary_components=frozenset({"PT_TENDONS", "END_SPIRALS"}),
-        interface_components=frozenset(),
-        description="PSC Cable Profile elevation: ONLY Parabolic PT Tendons & Anchor Spirals (zero untensioned clutter!).",
-    ),
     "PSC_REBAR_ELEV": RebarVisibilityPolicy(
         view_role="PSC_REBAR_ELEV",
-        primary_components=frozenset({"GIRDER"}),
-        interface_components=frozenset({"PT_TENDONS"}),
+        primary_components=frozenset({"GIRDER", "PSC_GIRDER"}),
+        interface_components=frozenset({"PT_TENDON", "PT_TENDONS"}),
         description="PSC Untensioned Rebar elevation: Girder rebar PRIMARY; PT Tendons dashed INTERFACE REF.",
     ),
     "BOX_BARREL_XSEC": RebarVisibilityPolicy(
@@ -217,23 +211,23 @@ VIEW_REBAR_POLICIES: dict[str, RebarVisibilityPolicy] = {
     # ---- PSC I-GIRDER, COMPOSITE STEEL & MONOLITHIC BOX CULVERT ROLES ----
     "PSC_MIDSPAN_XSEC": RebarVisibilityPolicy(
         view_role="PSC_MIDSPAN_XSEC",
-        primary_components=frozenset({"PSC_GIRDER", "PT_TENDON"}),
+        primary_components=frozenset({"PSC_GIRDER", "GIRDER", "PT_TENDON", "PT_TENDONS"}),
         interface_components=frozenset({"DECK"}),
         interface_roles=frozenset({"deck_bot"}),
         description="PSC I-Girder Mid-Span Section: Web/Bulb/Flange rebar + PT Ducts PRIMARY; Deck slab muted INTERFACE REF.",
     ),
     "PSC_ENDBLOCK_XSEC": RebarVisibilityPolicy(
         view_role="PSC_ENDBLOCK_XSEC",
-        primary_components=frozenset({"PSC_GIRDER", "PT_TENDON", "END_BLOCK"}),
+        primary_components=frozenset({"PSC_GIRDER", "GIRDER", "PT_TENDON", "PT_TENDONS", "END_BLOCK", "END_SPIRALS"}),
         interface_components=frozenset({"DECK"}),
         interface_roles=frozenset({"deck_bot"}),
         description="PSC I-Girder End-Block Section: 4L Stirrups + Bursting Spirals/Grid + PT Cones PRIMARY.",
     ),
     "PSC_CABLE_ELEV": RebarVisibilityPolicy(
         view_role="PSC_CABLE_ELEV",
-        primary_components=frozenset({"PT_TENDON", "END_BLOCK", "PSC_GIRDER"}),
-        interface_components=frozenset(),
-        description="PSC I-Girder Parabolic Cable Profile & End-Block Elevation: PT Ducts + Bursting Spirals + Stirrups PRIMARY.",
+        primary_components=frozenset({"PT_TENDON", "PT_TENDONS", "END_SPIRALS", "END_BLOCK"}),
+        interface_components=frozenset({"PSC_GIRDER", "GIRDER"}),
+        description="PSC I-Girder Parabolic Cable Profile & End-Block Elevation: PT Ducts + Bursting Spirals PRIMARY; Girder rebar INTERFACE REF.",
     ),
     "STEEL_COMP_XSEC": RebarVisibilityPolicy(
         view_role="STEEL_COMP_XSEC",

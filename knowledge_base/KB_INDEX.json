@@ -1,7 +1,7 @@
 {
-  "schema_version": "2.3",
-  "updated_at": "2026-12-16",
-  "total_documents": 24,
+  "schema_version": "2.4",
+  "updated_at": "2026-12-18",
+  "total_documents": 26,
   "documents": [
     {
       "id": "composite_steel_girder_15dxf_1272img_complete_research",
@@ -146,6 +146,18 @@
       "file": "jk_jammu_sor_bridge_rates.md",
       "title": "Jammu & Kashmir PW(R&B) Jammu Schedule of Rates (JKSOR-2022/2024) — Bridge & Highway Structures Reference",
       "category": "irc_codes_and_research"
+    },
+    {
+      "id": "complete_41sheet_concrete_and_bar_research",
+      "file": "COMPLETE_41SHEET_CONCRETE_AND_BAR_RESEARCH.md",
+      "title": "41-Sheet Master Pixel-Verified Concrete Shape Parity & Complete Variable-Linked Bar-by-Bar Research (K-314)",
+      "category": "irc_codes_and_research"
+    },
+    {
+      "id": "ai_vs_code_responsibility_matrix",
+      "file": "AI_VS_CODE_RESPONSIBILITY_MATRIX.md",
+      "title": "AI vs Deterministic Code Responsibility Matrix & Contract (K-314)",
+      "category": "governance_and_architecture"
     }
   ]
 }
