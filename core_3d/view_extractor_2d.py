@@ -122,6 +122,9 @@ class CutPlaneSpec:
     callout_overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
     sp34_range_overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
     show_section_cut_lines: list[dict[str, Any]] = field(default_factory=list)
+    auto_dims_from_cut: bool = True
+    suppress_3d_rebar_filter_in_section: bool = True
+    callout_marks_allow: set[str] | None = None
 
     @property
     def u_vec(self) -> tuple[float, float, float]:
@@ -297,9 +300,10 @@ def _extract_concrete_for_solid(solid: ConcreteSolid3D, spec: CutPlaneSpec) -> d
 # -----------------------------------------------------------------------------
 
 def _rebar_role_sublayer(role: str, is_stirrup: bool) -> str:
-    if is_stirrup or "stirrup" in role or "loop" in role:
+    rl = str(role or "").lower()
+    if is_stirrup or "stirrup" in rl or "stir" in rl or "loop" in rl or "spiral" in rl or "link" in rl:
         return "REBAR_STIR"
-    if role in ("main_bot", "curt_bot", "main_top", "cg_bot", "cg_top"):
+    if rl in ("main_bot", "curt_bot", "main_top", "cg_bot", "cg_top") or "soffit main" in rl or "bot main" in rl or "top flange" in rl:
         return "REBAR_MAIN"
     return "REBAR_SEC"
 
@@ -363,11 +367,26 @@ def _classify_and_extract_rebars(
                     "component_id": cid, "is_interface_ref": True,
                 })
             else:
+                if spec.callout_marks_allow is not None and mark not in spec.callout_marks_allow:
+                    return
+                if gm:
+                    desc_s = gm.label_short
+                else:
+                    sn = str(rep0.spacing_note or "").strip()
+                    rl_s = str(rep0.role or "").strip()
+                    if sn:
+                        # Avoid duplicate "T12 T12@100 d1" or "T85 19T13 PT" prefixes!
+                        toks = sn.split()
+                        if len(toks) >= 2 and toks[-1].lower() == mark.lower():
+                            sn = " ".join(toks[:-1])
+                        has_prefix = (rep0.dia_mm >= 60) or any(sn.upper().startswith(px) for px in (f"T{rep0.dia_mm}", "2L-", "4L-", "6-", "4-", "2-", "8MM", "20T", "19T", "12T", "10T")) or "MM" in sn.upper()
+                        desc_s = sn if has_prefix else f"T{rep0.dia_mm} {sn}"
+                    else:
+                        desc_s = rl_s or f"T{rep0.dia_mm}"
                 bkt["callouts"].append({
                     "mark": mark, "u": u, "v": v, "candidates": cands,
-                    "desc": gm.label_short if gm else f"T{rep0.dia_mm} {rep0.spacing_note}",
-                    "case": case_lbl, "count_in_view": cnt, "component_id": cid,
-                    "is_interface_ref": False,
+                    "desc": desc_s, "case": case_lbl, "count_in_view": cnt,
+                    "component_id": cid, "is_interface_ref": False,
                 })
 
         # =====================================================================
@@ -477,6 +496,13 @@ def _classify_and_extract_rebars(
         # =====================================================================
         # CASE C: IN-PLANE BAR + NORMAL-TO-SHEET ARRAY (OR INTERFACE PROFILE)
         # =====================================================================
+        # Nearest-Station In-Plane Section Rule (`K-312`): in tapered cross-sections (e.g. Sec B-B),
+        # keep ONLY the station closest to the cut plane so neighboring stirrups don't create triple ghost lines!
+        if spec.suppress_3d_rebar_filter_in_section and "SECTION" in str(spec.view_type).upper() and len(in_slab) > 1:
+            best_ds = min(ds for ds, _, _ in in_slab)
+            if max(ds for ds, _, _ in in_slab) - best_ds > 25.0:
+                in_slab = [(ds, b, proj) for ds, b, proj in in_slab if ds <= best_ds + 22.0]
+
         clusters: dict[tuple[int, int], tuple[float, RebarBar3D, list[tuple[float, float, float]]]] = {}
         for ds, b, proj in in_slab:
             cu = int(round((0.5 * (min(p[0] for p in proj) + max(p[0] for p in proj))) / 160.0))
@@ -630,8 +656,10 @@ def _audit_2d_text_collisions(
                     "b": render_texts[j][2],
                     "overlap_mm": (round(ox, 1), round(oy, 1)),
                 })
-    for cx, cy, r, _ in render_circles:
-        bx0, by0, bx1, by1 = cx - r, cy - r, cx + r, cy + r
+    for cb_item in render_circles:
+        cx, cy, r, _ = cb_item[:4]
+        hw = cb_item[4] if len(cb_item) > 4 else r
+        bx0, by0, bx1, by1 = cx - hw, cy - r, cx + hw, cy + r
         for i, (tx, ty, txt, _h, _ha, _va, _rot) in enumerate(render_texts):
             # Ignore the mark label intentionally centered inside this exact bubble!
             if math.hypot(tx - cx, ty - cy) <= r * 0.55:
@@ -739,8 +767,19 @@ def _add_arrow_triangle(target, tip: tuple[float, float], dir_unit: tuple[float,
     target.add_solid([tip, p1, p2, p2], dxfattribs={"layer": layer})
 
 
-def _add_circle_bubble(target, cx: float, cy: float, r: float, mark: str, h_txt: float, layer: str) -> None:
-    target.add_circle((cx, cy), r, dxfattribs={"layer": layer})
+def _add_circle_bubble(target, cx: float, cy: float, r: float, mark: str, h_txt: float, layer: str, half_w_override: float | None = None) -> None:
+    hw = max(r, half_w_override if half_w_override is not None else r)
+    if hw <= r * 1.05:
+        target.add_circle((cx, cy), r, dxfattribs={"layer": layer})
+    else:
+        # Clean rounded stadium pill capsule in LWPOLYLINE for 4+ char marks (Cable-1, CB_loop, SP20)!
+        pts_cap = [
+            (cx - hw + r, cy - r, 0.0, 0.0, -1.0),
+            (cx - hw + r, cy + r, 0.0, 0.0, 0.0),
+            (cx + hw - r, cy + r, 0.0, 0.0, -1.0),
+            (cx + hw - r, cy - r, 0.0, 0.0, 0.0),
+        ]
+        target.add_lwpolyline(pts_cap, format="xyseb", close=True, dxfattribs={"layer": layer})
     t = target.add_text(mark, dxfattribs={"layer": layer, "height": h_txt, "style": "AAKLAN_TXT"})
     t.set_placement((cx, cy), align=TextEntityAlignment.MIDDLE_CENTER)
 
@@ -892,9 +931,13 @@ def extract_2d_view(
     z1_off = p2m(11.5 if spec.show_section_cut_lines else 10.0)
     min_pitch_v = p2m(8.8)    # Vertical stacked label row pitch
     r_bub_plan = p2m(2.5)
+    h_bub_plan = p2m(1.85)
     h_desc_plan = p2m(1.90)
     du_span = max(1.0, u_max - u_min)
     dv_span = max(1.0, v_max - v_min)
+
+    def _bubble_hw(mk: str, r_b: float, h_b: float) -> float:
+        return r_b if len(mk) <= 3 else max(r_b, 0.56 * len(mk) * h_b * 0.74 + p2m(1.9))
 
     def _resolve_u(c: dict[str, Any], default_u: float) -> float:
         ov = c["_ov"]
@@ -935,24 +978,35 @@ def extract_2d_view(
                 for c in t_lst:
                     side = str(c["_ov"].get("side", "right"))
                     sides.append(side)
-                    raw_us.append(_resolve_u(c, c["u"]))
+                    def_u = c["u"]
+                    # Mandatory 45-deg inclined dog-leg offset for SP:34 Case B crossing dots so leader never rides on bar!
+                    if c.get("case") == "B" and "elbow_u" not in c["_ov"] and "elbow_u_frac" not in c["_ov"]:
+                        def_u = c["u"] + (p2m(5.8) if side == "right" else -p2m(5.8))
+                    raw_us.append(_resolve_u(c, def_u))
+                    bub_hw = _bubble_hw(c["mark"], r_bub_plan, h_bub_plan)
                     if c.get("is_interface_ref"):
-                        w_tot = p2m(5.0) + max(h_desc_plan, len(c["desc"]) * h_desc_plan * 0.56)
+                        w_tot = p2m(5.0) + max(h_desc_plan, len(c["desc"]) * h_desc_plan * 0.62)
                     else:
-                        w_tot = p2m(4.0) + 2.0 * r_bub_plan + p2m(1.5) + max(h_desc_plan, len(c["desc"]) * h_desc_plan * 0.62)
+                        w_tot = p2m(4.0) + 2.0 * bub_hw + p2m(1.8) + max(h_desc_plan, len(c["desc"]) * h_desc_plan * 0.64)
                     if side == "right":
                         l_exts.append(p2m(1.5))
                         r_exts.append(w_tot)
                     else:
                         l_exts.append(w_tot)
                         r_exts.append(p2m(1.5))
-                packed_us = _pack_1d_intervals(raw_us, l_exts, r_exts, pad=p2m(3.5))
+                packed_us = _pack_1d_intervals(raw_us, l_exts, r_exts, pad=p2m(4.2))
                 for c, pu, side in zip(t_lst, packed_us, sides):
                     c["_eu"] = pu
                     c["_ev"] = _resolve_v(c, base_v + sign * tier * p2m(8.5))
                     c["_side"] = side
         else:
-            raw_vs = [_resolve_v(c, c["v"]) for c in lst]
+            v_mid_c = 0.5 * (v_min + v_max)
+            raw_vs = []
+            for c in lst:
+                def_v = c["v"]
+                if c.get("case") == "B" and "elbow_v" not in c["_ov"] and "elbow_v_frac" not in c["_ov"]:
+                    def_v = c["v"] + (p2m(5.0) if c["v"] >= v_mid_c else -p2m(5.0))
+                raw_vs.append(_resolve_v(c, def_v))
             packed_vs = _pack_1d_positions(raw_vs, min_pitch_v)
             base_u = (u_max + z1_off) if edge == "RIGHT" else (u_min - z1_off)
             for c, pv in zip(lst, packed_vs):
@@ -1064,8 +1118,9 @@ def extract_2d_view(
                 eu, ev = co["_eu"], co["_ev"]
                 side = co["_side"]
                 sgn = +1.0 if side == "right" else -1.0
-                # Leader line from exact bar/dot to elbow -> bubble center
-                bub_u = eu + sgn * (p2m(4.0) + r_bub)
+                bub_hw = _bubble_hw(co["mark"], r_bub, h_bub)
+                # Leader line from exact bar/dot to elbow -> capsule/bubble center
+                bub_u = eu + sgn * (p2m(4.0) + bub_hw)
                 ldr_pts = [(au, av), (eu, ev), (eu + sgn * p2m(4.0), ev)]
                 _add_lwpoly(blk, ldr_pts, anno_l)
                 render_lines.append((ldr_pts, "ANNO"))
@@ -1085,11 +1140,11 @@ def extract_2d_view(
                     t_ent.set_placement((txt_u, ev), align=TextEntityAlignment.MIDDLE_LEFT if sgn > 0 else TextEntityAlignment.MIDDLE_RIGHT)
                     render_texts.append((txt_u, ev, co["desc"], h_desc * 0.90, "left" if sgn > 0 else "right", "center", 0.0))
                 else:
-                    # Tier-1 Primary Owned: Circular BBS mark bubble + description!
-                    _add_circle_bubble(blk, bub_u, ev, r_bub, co["mark"], h_bub, anno_l)
-                    render_circles.append((bub_u, ev, r_bub, "ANNO"))
+                    # Tier-1 Primary Owned: Circular or pill BBS mark bubble + description!
+                    _add_circle_bubble(blk, bub_u, ev, r_bub, co["mark"], h_bub, anno_l, half_w_override=bub_hw)
+                    render_circles.append((bub_u, ev, r_bub, "ANNO", bub_hw))
                     render_texts.append((bub_u, ev, co["mark"], h_bub, "center", "center", 0.0))
-                    txt_u = bub_u + sgn * (r_bub + p2m(1.5))
+                    txt_u = bub_u + sgn * (bub_hw + p2m(1.6))
                     t_ent = blk.add_text(co["desc"], dxfattribs={"layer": anno_l, "height": h_desc, "style": "AAKLAN_TXT"})
                     t_ent.set_placement((txt_u, ev), align=TextEntityAlignment.MIDDLE_LEFT if sgn > 0 else TextEntityAlignment.MIDDLE_RIGHT)
                     render_texts.append((txt_u, ev, co["desc"], h_desc, "left" if sgn > 0 else "right", "center", 0.0))
@@ -1106,8 +1161,28 @@ def extract_2d_view(
             "callouts": n_callouts,
         }
 
-    # Step 7: Zone-2 Live Associative 1:1 mm AutoCAD Dimensions (`<>`) + Section Cut Arrows + Zone-3 Title!
-    for d in spec.dim_specs_h:
+    # Step 7: Zone-2 Live Associative 1:1 mm AutoCAD Dimensions (`<>`) + Geometry Auto-Dims (`K-312`) + Section Cut Arrows + Zone-3 Title!
+    eff_dims_h = list(spec.dim_specs_h)
+    eff_dims_v = list(spec.dim_specs_v)
+    if spec.auto_dims_from_cut and not eff_dims_h and not eff_dims_v:
+        cu_vals = [u for cdata in conc_by_comp.values() for lst in cdata.values() for pl in lst for u, _ in pl]
+        cv_vals = [v for cdata in conc_by_comp.values() for lst in cdata.values() for pl in lst for _, v in pl]
+        if cu_vals and cv_vals:
+            cu0, cu1 = min(cu_vals), max(cu_vals)
+            cv0, cv1 = min(cv_vals), max(cv_vals)
+            # Place overall H-dim safely clear of TOP/BOTTOM callouts, and overall V-dim safely clear of LEFT/RIGHT callouts!
+            v_dim_top = v_max + p2m(6.0)
+            if edge_buckets["TOP"]:
+                v_dim_top = max(float(c["_ev"]) for c in edge_buckets["TOP"]) + p2m(6.5)
+            u_dim_lft = u_min - p2m(6.0)
+            if edge_buckets["LEFT"]:
+                u_dim_lft = min(float(c["_eu"]) for c in edge_buckets["LEFT"]) - p2m(38.0)
+            if cu1 - cu0 >= 10.0:
+                eff_dims_h.append({"u1": cu0, "u2": cu1, "v_dim": v_dim_top, "v_ext": cv1})
+            if cv1 - cv0 >= 10.0:
+                eff_dims_v.append({"v1": cv0, "v2": cv1, "u_dim": u_dim_lft, "u_ext": cu0})
+
+    for d in eff_dims_h:
         # Skip component-owned dim if that component was excluded!
         d_owner = str(d.get("component_id", "")).upper()
         if d_owner and d_owner not in active_comps:
@@ -1135,7 +1210,7 @@ def extract_2d_view(
         render_texts.append((0.5 * (x1 + x2), y_dim + p2m(1.2), val_lbl, p2m(2.2), "center", "bottom", 0.0))
         lsp_lines.append(f'  (setvar "CLAYER" "{d_lay}") (command "_.DIMLINEAR" "{x1:.1f},{y_ext:.1f}" "{x2:.1f},{y_ext:.1f}" "{0.5*(x1+x2):.1f},{y_dim:.1f}")')
 
-    for d in spec.dim_specs_v:
+    for d in eff_dims_v:
         d_owner = str(d.get("component_id", "")).upper()
         if d_owner and d_owner not in active_comps:
             continue
@@ -1173,14 +1248,15 @@ def extract_2d_view(
             t_sc.set_placement((cu, zv), align=TextEntityAlignment.MIDDLE_CENTER)
             render_texts.append((cu, zv, lbl, p2m(2.6), "center", "center", 0.0))
 
-    # Zone-3 Clean View Title & Subtitle automatically positioned safely BELOW ALL bottom callouts & dimensions!
+    # Zone-3 Clean View Title & Subtitle automatically positioned safely BELOW ALL callouts & dimensions!
     v_lowest = v_min - p2m(10.0)
-    for d in spec.dim_specs_h:
+    for d in eff_dims_h:
         d_owner = str(d.get("component_id", "")).upper()
         if not d_owner or d_owner in active_comps:
             v_lowest = min(v_lowest, float(d["v_dim"]))
-    for c in edge_buckets.get("BOTTOM", []):
-        v_lowest = min(v_lowest, float(c["_ev"]) - p2m(4.0))
+    for edge_nm in ("BOTTOM", "LEFT", "RIGHT"):
+        for c in edge_buckets.get(edge_nm, []):
+            v_lowest = min(v_lowest, float(c["_ev"]) - p2m(6.0))
     v_title_y = v_lowest - p2m(10.0)
     u_mid = 0.5 * (u_min + u_max)
     t_main = msp.add_text(spec.title, dxfattribs={"layer": "VIEW__TITLE", "height": p2m(3.4), "style": "AAKLAN_TXT"})
@@ -1295,8 +1371,10 @@ def _render_pure_view_white_plot(
             xs.append(x); ys.append(y)
     for x, y, r, _ in render_dots:
         xs.extend([x - r, x + r]); ys.extend([y - r, y + r])
-    for x, y, r, _ in render_circles:
-        xs.extend([x - r, x + r]); ys.extend([y - r, y + r])
+    for cb_item in render_circles:
+        x, y, r, _ = cb_item[:4]
+        hw = cb_item[4] if len(cb_item) > 4 else r
+        xs.extend([x - hw, x + hw]); ys.extend([y - r, y + r])
     for x, y, txt, h, ha, _va, rot in render_texts:
         tw = max(h * 1.5, len(txt) * h * 0.62)
         if abs(rot) > 45.0:
@@ -1350,9 +1428,15 @@ def _render_pure_view_white_plot(
         col = _INK_COLOR.get(sk, ("#111827", 0.8, "-"))[0]
         ax.add_patch(MplCircle((cx, cy), r, facecolor=col, edgecolor=col, linewidth=0.2, zorder=5))
 
-    for cx, cy, r, sk in render_circles:
+    for cb_item in render_circles:
+        cx, cy, r, sk = cb_item[:4]
+        hw = cb_item[4] if len(cb_item) > 4 else r
         col = _INK_COLOR.get(sk, ("#111827", 0.8, "-"))[0]
-        ax.add_patch(MplCircle((cx, cy), r, facecolor="#ffffff", edgecolor=col, linewidth=0.85, zorder=5))
+        if hw <= r * 1.05:
+            ax.add_patch(MplCircle((cx, cy), r, facecolor="#ffffff", edgecolor=col, linewidth=0.85, zorder=5))
+        else:
+            from matplotlib.patches import FancyBboxPatch
+            ax.add_patch(FancyBboxPatch((cx - hw + r * 0.35, cy - r), 2.0 * (hw - r * 0.35), 2.0 * r, boxstyle=f"round,pad=0,rounding_size={r}", facecolor="#ffffff", edgecolor=col, linewidth=0.85, zorder=5))
 
     # Convert model text height to crisp figure points
     pts_per_model_u = (fig_w * 72.0) / max(1.0, (x1 - x0))

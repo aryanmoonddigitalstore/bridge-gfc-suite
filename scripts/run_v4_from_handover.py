@@ -24,6 +24,7 @@ if str(SKILL_ROOT) not in sys.path:
 
 from core_3d.handover_adapter import parse_handover_zip
 from core_3d.sheet_composer_a1 import compose_a1_gad_sheet, compose_a1_gfc_sheet
+from core_3d.variant_registry import audit_graph_variants
 from components_3d.cmp3d_01_tbeam_slab import run_cmp3d_01_suite
 from components_3d.cmp3d_02_psc_igirder import run_cmp3d_02_suite
 from components_3d.cmp3d_03_steel_composite import run_cmp3d_03_suite
@@ -31,6 +32,7 @@ from components_3d.cmp3d_04_box_culvert import run_cmp3d_04_suite
 from components_3d.cmp3d_05_pier_cap import run_cmp3d_05_suite
 from components_3d.cmp3d_06_abutment import run_cmp3d_06_suite
 from components_3d.cmp3d_07_foundation import run_cmp3d_07_suite
+from components_3d.var_sup_psc_igirder import run_var_sup_psc_igirder_suite
 
 
 def pack_a1_sheets_for_run(
@@ -135,6 +137,14 @@ def run_v4_handover_pipeline(
             f"Fix concrete/steel inside Design App first, OR pass --allow-advisory to draft with warning."
         )
 
+    # Gate 1B: Multi-Shape Variant Registry STOP & ASK Gate (`K-313` — NEVER guess unverified rebar!)
+    if parsed.socket_graph:
+        v_ok, v_missing = audit_graph_variants(parsed.socket_graph)
+        if not v_ok:
+            msg_lines = [f"  - {m['node_id']} ({m['variant_id']}): {m['reason']}" for m in v_missing]
+            sys.stderr.write("VARIANT_RECIPE_MISSING_STOP_AND_ASK:\n" + "\n".join(msg_lines) + "\n")
+            raise SystemExit(2)
+
     if parsed.has_app_step_3d:
         (out_dir / "00_App_Full_Bridge_Concrete_OpenCASCADE.step").write_bytes(parsed.app_step_bytes)
 
@@ -151,14 +161,31 @@ def run_v4_handover_pipeline(
             ov = {k: v for k, v in sp_spec.items() if k not in ("span_index", "bridge_type")}
             man = run_cmp3d_01_suite(ov, out_dir / tag, dpi=dpi, export_step=True)
         elif bt in ("PSCI", "PSC", "PSC_IGIRDER", "PSC_GIRDER"):
+            # Extract steel demands for this span from App steel_requirement_extents_3d
+            sp_tag = f"SP{sp_spec['span_index']}-"
+            sp_exts = [e for e in parsed.raw_extents_list if str(e.get("extent_id", "")).startswith(sp_tag)]
+            ast_bot_req = max([float(e.get("Ast_req") or 0.0) for e in sp_exts if "BOT" in str(e.get("zone_code", "")).upper() or "FLX" in str(e.get("extent_id", "")).upper()] + [0.0])
+            asv_end_req = max([float(e.get("Asv_s_req_mm2_m") or 0.0) for e in sp_exts if "END" in str(e.get("zone_code", "")).upper() or "SUP" in str(e.get("zone_code", "")).upper()] + [0.0])
+            asv_mid_req = max([float(e.get("Asv_s_req_mm2_m") or 0.0) for e in sp_exts if "MID" in str(e.get("zone_code", "")).upper()] + [0.0])
             ov_psc = {
                 "span_cc_m": sp_spec["span_cc_m"],
-                "girder_depth_mm": max(1400.0, float(sp_spec.get("depth_crown_mm", 2100.0)) - float(sp_spec.get("deck_thk_mm", 220.0))),
-                "deck_thk_mm": sp_spec.get("deck_thk_mm", 220.0),
-                "design_Mu_kNm": sp_spec.get("design_Mu_kNm", 6800.0),
-                "design_Vu_kN": sp_spec.get("design_Vu_kN", 1850.0),
+                "girder_depth_mm": max(1800.0, float(sp_spec.get("depth_crown_mm", 3030.0)) - float(sp_spec.get("deck_thk_mm", 230.0)) - 95.0),
+                "deck_thk_mm": sp_spec.get("deck_thk_mm", 230.0),
+                "overall_width_mm": sp_spec.get("overall_width_mm", 8400.0),
+                "carriageway_mm": sp_spec.get("carriageway_mm", 7500.0),
+                "n_girders": sp_spec.get("n_girders", 3),
+                "girder_spacing_mm": sp_spec.get("girder_spacing_mm", 3000.0),
+                "b_web_mm": sp_spec.get("b_web_mm", 300.0),
+                "b_bulb_mm": sp_spec.get("b_bulb_mm", 900.0),
+                "h_bulb_mm": sp_spec.get("h_bulb_mm", 250.0),
+                "camber_pct": sp_spec.get("camber_pct", 2.5),
+                "design_Mu_kNm": sp_spec.get("design_Mu_kNm", 9500.0),
+                "design_Vu_kN": sp_spec.get("design_Vu_kN", 2200.0),
+                **({"ast_bot_req_mm2": ast_bot_req} if ast_bot_req > 0 else {}),
+                **({"asv_end_req_mm2_m": asv_end_req} if asv_end_req > 0 else {}),
+                **({"asv_mid_req_mm2_m": asv_mid_req} if asv_mid_req > 0 else {}),
             }
-            man = run_cmp3d_02_suite(ov_psc, out_dir / tag, dpi=dpi)
+            man = run_var_sup_psc_igirder_suite(ov_psc, out_dir / tag, dpi=dpi, export_step=True)
         elif bt in ("SPLATE", "STEEL", "COMPOSITE", "STEEL_COMPOSITE"):
             ov_st = {
                 "span_cc_m": sp_spec["span_cc_m"],

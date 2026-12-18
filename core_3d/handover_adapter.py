@@ -49,6 +49,15 @@ class ParsedHandoverV4:
     foundation_spec: dict[str, Any] | None = None
     raw_extents_count: int = 0
     raw_elements_count: int = 0
+    socket_graph: dict[str, Any] = field(default_factory=dict)
+    standard_cut_planes: dict[str, Any] = field(default_factory=dict)
+    spans_all: list[dict[str, Any]] = field(default_factory=list)
+    supports_all: list[dict[str, Any]] = field(default_factory=list)
+    unique_groups: dict[str, Any] = field(default_factory=dict)
+    piers_all: list[dict[str, Any]] = field(default_factory=list)
+    abutments_all: list[dict[str, Any]] = field(default_factory=list)
+    foundations_all: list[dict[str, Any]] = field(default_factory=list)
+    raw_extents_list: list[dict[str, Any]] = field(default_factory=list)
 
 
 def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
@@ -63,6 +72,8 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
         master = json.loads(zf.read("02_Master_Handover/Bridge_Skill_Handover.json").decode("utf-8"))
         elem_cat = json.loads(zf.read("01_3D_Model/Bridge_3D_Elements_Shape_and_Size.json").decode("utf-8")) if "01_3D_Model/Bridge_3D_Elements_Shape_and_Size.json" in names else {}
         step_bytes = zf.read("01_3D_Model/Bridge_3D_Model.step") if "01_3D_Model/Bridge_3D_Model.step" in names else b""
+        sock_raw = json.loads(zf.read("02_Master_Handover/bridge_socket_graph.json").decode("utf-8")) if "02_Master_Handover/bridge_socket_graph.json" in names else {}
+        planes_raw = json.loads(zf.read("02_Master_Handover/standard_cut_planes.json").decode("utf-8")) if "02_Master_Handover/standard_cut_planes.json" in names else {}
 
     rep = dict(master.get("steel_requirement_report") or {})
     bs = dict(rep.get("bridge_summary") or manifest.get("bridge_summary") or {})
@@ -111,12 +122,19 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
         mu_kNm = max([_f(e.get("Mu_kNm")) for e in sp_exts] + [round(3100.0 * ((float(L_m) / 18.0) ** 1.85), 0)])
         vu_kN = max([_f(e.get("Vu_kN")) for e in sp_exts] + [round(1080.0 * (float(L_m) / 18.0), 0)])
         sig = (bt, round(float(L_m), 2), n_g, round(D_mm, 0))
+        sp_var_id = {
+            "PSCI": "VAR_SUP_PSC_I_3ZONE", "PSC": "VAR_SUP_PSC_I_3ZONE",
+            "TBEAM": "VAR_SUP_RCC_TBEAM", "RCC_TBEAM": "VAR_SUP_RCC_TBEAM",
+            "SPLATE": "VAR_SUP_STEEL_COMP", "SBOX": "VAR_SUP_STEEL_COMP",
+            "BOXB": "VAR_SUP_RCC_BOX", "SLAB": "VAR_SUP_RCC_SLAB",
+        }.get(bt, "VAR_SUP_RCC_TBEAM")
         if sig in seen_sig:
             continue
         seen_sig.add(sig)
         super_specs.append({
             "span_index": si + 1,
             "bridge_type": bt,
+            "variant_id": sp_var_id,
             "span_cc_m": float(L_m),
             "skew_deg": skew_deg,
             "overall_width_mm": W_mm,
@@ -127,9 +145,9 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
             "deck_thk_mm": ds_mm,
             "wearing_coat_mm": wc_mm,
             "camber_pct": camber_pct,
-            "b_web_mm": round(_f(gs.get("bw_m"), 0.35) * 1000.0, 1),
-            "b_bulb_mm": max(500.0, round(_f(gs.get("bulb_w_m"), 0.55) * 1000.0, 1)),
-            "h_bulb_mm": round(_f(gs.get("bulb_h_m"), 0.24) * 1000.0, 1),
+            "b_web_mm": round(_f(gs.get("bw_m"), 0.30 if bt == "PSCI" else 0.35) * 1000.0, 1),
+            "b_bulb_mm": max(500.0, round(_f(gs.get("bulb_w_m"), 0.90 if bt == "PSCI" else 0.55) * 1000.0, 1)),
+            "h_bulb_mm": round(_f(gs.get("bulb_h_m"), 0.25) * 1000.0, 1),
             "design_Mu_kNm": max(900.0, mu_kNm),
             "design_Vu_kN": max(450.0, vu_kN),
             "clear_cover_mm": 40.0,
@@ -191,6 +209,47 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
             "ftg_root_h_mm": round(max(1.0, _f(fnd_raw.get("tc_m"), 1.35)) * 1000.0, 1),
         }
 
+    # 4B. Full Multi-Support Foundations, Piers, Abutments & Socket Graph Synthesis (v5.0 / K-313)
+    socket_graph = dict(sock_raw or master.get("bridge_socket_graph") or {})
+    if not socket_graph:
+        # Synthesize socket graph seamlessly for legacy v7.x / v8.0 ZIPs
+        synth_spans = []
+        x_acc = 0.0
+        for si, L_m in enumerate(span_lens):
+            gs = dict(g_spans[si]) if si < len(g_spans) else {}
+            bt = str(gs.get("type") or (span_types[si] if si < len(span_types) else "TBEAM")).upper()
+            sp_var_id = {"PSCI": "VAR_SUP_PSC_I_3ZONE", "TBEAM": "VAR_SUP_RCC_TBEAM", "SPLATE": "VAR_SUP_STEEL_COMP", "BOXB": "VAR_SUP_RCC_BOX", "SLAB": "VAR_SUP_RCC_SLAB"}.get(bt, "VAR_SUP_RCC_TBEAM")
+            synth_spans.append({
+                "span_id": f"SP{si+1}", "span_index": si + 1, "bridge_type": bt, "variant_id": sp_var_id,
+                "unique_group_key": f"GRP_{sp_var_id}_L{round(float(L_m)*1000)}",
+                "L_c2c_m": float(L_m), "D_total_m": _f(gs.get("D_total_m"), 3.03 if bt == "PSCI" else 1.75),
+                "n_girders": max(1, int(_f(gs.get("nG"), 3 if W_mm <= 9000 else 4))),
+            })
+            x_acc += float(L_m)
+        socket_graph = {
+            "schema_version": "aaklan_cim_socket_graph_v1.0_synthesized",
+            "total_length_m": round(x_acc, 4),
+            "skew_deg": skew_deg,
+            "spans": synth_spans,
+            "supports": [],
+            "unique_groups": {},
+        }
+
+    supports_all = list(socket_graph.get("supports") or [])
+    piers_all = [s for s in supports_all if s.get("role") == "PIER"]
+    abutments_all = [s for s in supports_all if s.get("role") == "ABUTMENT"]
+    foundations_all: list[dict[str, Any]] = []
+    seen_fnd_keys: set[str] = set()
+    for sup in supports_all:
+        fnd_d = dict(sup.get("foundation") or {})
+        f_var = str((sup.get("variant_ids") or {}).get("foundation") or ("VAR_FND_PILECAP_SINGLE" if "pile" in str(fnd_d.get("kind") or "pile").lower() else "VAR_FND_OPEN_RAFT_TAPERED"))
+        fk_sig = f"{f_var}_{round(_f(fnd_d.get('B_m'), _f(fnd_d.get('Dp'), 1.2)), 2)}_{round(_f(fnd_d.get('pile_len_m'), _f(fnd_d.get('tc_m'), 1.5)), 2)}"
+        if fk_sig not in seen_fnd_keys:
+            seen_fnd_keys.add(fk_sig)
+            foundations_all.append({"support_id": sup.get("support_id"), "variant_id": f_var, **fnd_d})
+    if not foundations_all:
+        foundations_all.append(foundation_spec)
+
     return ParsedHandoverV4(
         project_name=str(master.get("project_name") or manifest.get("project_name") or zp.stem),
         handover_version=str(master.get("handover_pack_version") or manifest.get("manifest_version") or "7.x"),
@@ -209,4 +268,13 @@ def parse_handover_zip(zip_path: str | Path) -> ParsedHandoverV4:
         foundation_spec=foundation_spec,
         raw_extents_count=len(extents),
         raw_elements_count=int(elem_cat.get("total_elements") or 0),
+        socket_graph=socket_graph,
+        standard_cut_planes=dict(planes_raw or {}),
+        spans_all=list(socket_graph.get("spans") or []),
+        supports_all=supports_all,
+        unique_groups=dict(socket_graph.get("unique_groups") or {}),
+        piers_all=piers_all,
+        abutments_all=abutments_all,
+        foundations_all=foundations_all,
+        raw_extents_list=extents,
     )

@@ -401,12 +401,28 @@ def build_cmp3d_05_pier_cap(spec: dict[str, Any] | None = None, *, run_qa: bool 
 
     pc4_all_ys = sorted(pc4_ys + [y + 24.0 for y in pc4_ys])
 
-    # 3B. Pier Cap Top Main U-Bars (`PC1` — Shape 1 in HD Ref: 90° downward hooks at ends!)
+    # 3B. Pier Cap Top Main U-Bars (`PC1` — Shape 1 in HD Ref: strictly clear of PC4 outer fillet & inner loop legs!)
     n_pc1 = max(10, int(cap_top_s["nos_total"]))
-    x_pc1_lim = 0.5 * g.cap_w - cov - d_pc4 - 0.5 * d_pc1 - 24.0
-    z_pc1 = g.z_cap_top - cov - d_pc4 - 0.5 * d_pc1 - 4.0
+    x_pc1_lim = 0.5 * g.cap_w - cov - d_pc4 - 0.5 * d_pc1 - 32.0
+    z_pc1 = g.z_cap_top - cov - d_pc4 - 0.5 * d_pc1 - 14.0
     y_cap_end = 0.5 * g.cap_l - cov - 0.5 * d_pc1 - 15.0
-    pc1_xs = [round(-x_pc1_lim + (2.0 * x_pc1_lim) * i / max(1, n_pc1 - 1), 1) for i in range(n_pc1)]
+    # Vertical legs & 135-deg diagonal hook zones of PC4 inner loops + outer loop top fillet corners
+    r_hk = min(mandrel_bend_radius(d_pc4), 0.16 * min(w_in_loop, h_st_in))
+    x_leg1, x_leg2 = -hw_sh_in + 20.0, -hw_sh_in + 20.0 + w_in_loop
+    x_leg3, x_leg4 = +hw_sh_in - 20.0 - w_in_loop, +hw_sh_in - 20.0
+    forbid_pc1_x = [x_leg1, x_leg1 + 45.0, x_leg1 + 85.0, x_leg2, x_leg3, x_leg4 - 85.0, x_leg4 - 45.0, x_leg4]
+    raw_pc1_xs = [round(-x_pc1_lim + (2.0 * x_pc1_lim) * i / max(1, n_pc1 - 1), 1) for i in range(n_pc1)]
+    pc1_xs: list[float] = []
+    min_pc1_clear = 0.5 * d_pc1 + 0.5 * d_pc4 + 6.0
+    for px in raw_pc1_xs:
+        p_cand = px
+        for delta in (0.0, 24.0, -24.0, 48.0, -48.0, 72.0, -72.0, 96.0, -96.0):
+            pt = max(-x_pc1_lim, min(x_pc1_lim, px + delta))
+            if all(abs(pt - fx) >= min_pc1_clear for fx in forbid_pc1_x) and all(abs(pt - ox) >= (d_pc1 + 8.0) for ox in pc1_xs):
+                p_cand = round(pt, 1)
+                break
+        pc1_xs.append(p_cand)
+    pc1_xs = sorted(pc1_xs)
     for px in pc1_xs:
         pts_1 = [(px, -y_cap_end, z_pc1 - 300.0), (px, -y_cap_end, z_pc1), (px, +y_cap_end, z_pc1), (px, +y_cap_end, z_pc1 - 300.0)]
         bars.append(RebarBar3D("PC1", "PIER_CAP", "cap_top", d_pc1, pts_1, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "21", 2, color_hex="#dc2626", spacing_note=f"{n_pc1}-T{d_pc1} Cap Top"))
@@ -453,18 +469,18 @@ def build_cmp3d_05_pier_cap(spec: dict[str, Any] | None = None, *, run_qa: bool 
                 ang = 2.0 * math.pi * k / n_p1_per_col
                 bx, by = r_main * math.cos(ang), cy + r_main * math.sin(ang)
                 # Adjust angle cleanly if vertical bar approaches PC4 stirrup Y-plane, PC2 X, hoop hook, or another P1 bar!
-                for step in range(0, 26):
+                for step in range(0, 55):
                     found_ok = False
                     for sgn_a in ((1,) if step == 0 else (1, -1)):
-                        a_try = ang + math.radians(sgn_a * step * 1.2)
+                        a_try = ang + math.radians(sgn_a * step * 1.1)
                         da_hk = abs((a_try - hook_ang + math.pi) % (2.0 * math.pi) - math.pi)
                         if da_hk < math.radians(9.0):
                             continue
                         tx, ty = r_main * math.cos(a_try), cy + r_main * math.sin(a_try)
                         if (
-                            all(abs(ty - fy) >= 26.0 for fy in pc4_all_ys)
-                            and all(abs(tx - fx) >= 28.0 for fx in pc2_xs)
-                            and all(math.hypot(tx - qx, ty - qy) >= 42.0 for qx, qy in placed_col)
+                            all(abs(ty - fy) >= 24.0 for fy in pc4_all_ys)
+                            and all(abs(tx - fx) >= 26.0 for fx in pc2_xs)
+                            and all(math.hypot(tx - qx, ty - qy) >= 38.0 for qx, qy in placed_col)
                         ):
                             bx, by = tx, ty
                             found_ok = True
