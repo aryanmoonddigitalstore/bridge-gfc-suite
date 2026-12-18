@@ -1,26 +1,23 @@
 # bridge-gfc-suite Version
 
-**Current Version:** `v3.1` (2026-12-18)
+**Current Version:** `v3.1.1` (2026-12-18)
 
 This is the single source of truth for the skill version.
 
 ## Changelog
 
-### v3.1 (2026-12-18) — Consistency & Extensibility Improvements
-- Added this `VERSION.md` as the single source of truth.
-- Standardized all documentation headers to reference `v3.1`.
-- Added English-first authoritative summary (`00_SKILL_SOUL_EN.md`).
-- Added ready-to-use starter for missing components (`templates/CMP12_STARTER_SOP.md` + `draftsman_components/cmp_12_well_caisson.py` skeleton).
-- Added automated smoke tests (`tests/test_rebar_engine.py`).
-- Added Decision Tree (`DECISION_TREE.md`).
-- Promoted 3D-to-2D rulebook as the preferred path for future v4.0.
-- Strengthened Stop-and-Ask guidance.
+### v3.1.1 (2026-12-18) — Professional GAD Improvements
+- Major upgrade to `component_drafting_sops/01_GAD_BRIDGE_DRAFTSMAN_SOP.md` based on real consultant samples (45 m PSC I-Girder GAD SH-1 & SH-2 from Design Line Consultancy).
+- Added `references/PSC_GAD_STANDARD_NOTES.md` with full professional notes block (IRC:6, IRC:112, concrete grades, clear covers, spherical bearings, expansion joints, weep holes, seismic zone, etc.).
+- GAD generation now emphasizes: exact RL callouts (FRL, Cap Top, GL, FDN), 40 mm expansion joints, approach slabs with joint filler, filter media/stone pitching, PSC girder cross-sections at support & mid-span, and consultant-style notes.
+
+### v3.1 (2026-12-18)
+- Added VERSION.md, English Soul summary, CMP-12 starter, rebar tests, decision tree, and 3D path pointer.
 
 ### v3.0 (prior)
 - Draftsman Step-by-Step Component Architecture (`K-305`).
 - IRC:112 Zero-Deficit Auto-Sizer.
 - Single-polyline 135° stirrups (`P-GLB-02`).
-- Missing-Component Stop-and-Ask Gate (`CMP-12..15`).
-- Dual DXF + LSP + 300/350 DPI output.
+- Missing-Component Stop-and-Ask Gate.
 
 All agents and users must read `VERSION.md` first and treat the version listed here as authoritative.
